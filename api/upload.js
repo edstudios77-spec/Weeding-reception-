@@ -1,6 +1,6 @@
 // POST /api/upload — guests send one photo per request (body = image bytes).
-import { put } from "@vercel/blob";
-import { ACCESS, PREFIX, json } from "./_lib.js";
+import { store } from "./_store.js";
+import { PREFIX, json } from "./_lib.js";
 
 const MAX_BYTES = 4.4 * 1024 * 1024; // Vercel functions accept bodies up to 4.5 MB
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/gif": "gif" };
@@ -22,11 +22,7 @@ export async function POST(request) {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 
   try {
-    const blob = await put(`${PREFIX}${stamp}__${slug}.${EXT[type]}`, body, {
-      access: ACCESS,
-      contentType: type,
-      addRandomSuffix: true
-    });
+    const blob = await store.put(`${PREFIX}${stamp}__${slug}.${EXT[type]}`, body, { contentType: type, addRandomSuffix: true });
     return json({ ok: true, pathname: blob.pathname });
   } catch (err) {
     console.error("upload failed", err);

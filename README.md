@@ -9,12 +9,12 @@ One website for the whole day:
 | `index.html` | Home page with links to everything |
 | `program.html` | Ceremony program / order of service |
 | `reception.html` | Reception schedule and menu |
-| `tables.html` | Search their name to find their table. Table QR codes open `tables.html?table=N`, which shows who sits there |
-| `rsvp.html` | Your Google Form for RSVPs, shown inside the site |
+| `tables.html` | Guests search their name and get an animated table reveal. Table QR codes open `tables.html?table=N` |
+| `rsvp.html` | Reserve your seat: guests confirm attendance and register the people coming with them |
 | `photos.html` | Take or upload photos straight from their phone |
 | `story.html` | How the couple met and their journey (chapters in `assets/config.js`) |
-| `admin.html` | **For the couple only.** Passcode login, then links to QR printing, the photo album and RSVP responses |
-| `gallery.html` | **Admin only.** Every photo guests shared |
+| `admin.html` | **For the couple only.** Dashboard: guest count, sides, guest list (CSV), table assignment and plan, QR printing, photo book |
+| `gallery.html` | **Admin only.** The photo book: page-turning book, photo wall and slideshow of every guest photo |
 | `qr-codes.html` | **Admin only.** Printable QR signs for every page, plus one card per table (`tableCount`) |
 
 ## 1. Add your details and photos
@@ -31,19 +31,17 @@ Add three photos of the couple to **`assets/images/`**:
 
 Portrait (tall) photos look best. Until they're added, a soft placeholder shows.
 
-## 2. Create the RSVP Google Form
+## 2. Seat reservations (built in)
 
-1. Go to <https://forms.google.com> and click **Blank form**. Title it something like "RSVP for our wedding".
-2. Add these questions:
-   - **Full name**: Short answer, required
-   - **Will you attend?**: Multiple choice ("Joyfully accepts" / "Regretfully declines"), required
-   - **Number of guests in your party (including you)**: Dropdown, 1–5
-   - **Phone number**: Short answer
-   - **Dietary requirements**: Short answer
-   - **Message for the couple**: Paragraph
-3. Under **Responses**, click **Link to Sheets** so every reply lands in a Google Sheet.
-4. Click **Send**, then the link icon. Untick "Shorten URL" and copy the full `docs.google.com/forms/...` link.
-5. Paste that link into `rsvp.googleFormUrl` in `assets/config.js`. With the full link the form shows inside the website; a short `forms.gle` link only shows a button that opens the form.
+Guests open **Reserve your seat** (`rsvp.html`, also on the RSVP QR code) and add their name, side and anyone coming with them.
+That is your attendance list, viewable and downloadable (CSV) on the admin page.
+
+- Reservations close at `seating.closes` in `assets/config.js`. Right after, every guest is given a table automatically:
+  parties sit together, guests are grouped by side, and `reservedTables` (the head table) are never auto-filled.
+- You can also press **Assign tables now** on the admin page at any time; anyone who reserves later is seated straight away
+  without moving anyone else. Tap a name in the table plan to move someone.
+- Guests search their name on **Find your table** (`tables.html`) and get their table number, table name and tablemates.
+- Each printed table card links to `tables.html?table=N`, which lists who sits there.
 
 ## 3. Put it online (free, on Vercel)
 
@@ -75,3 +73,15 @@ To download everything at once, use the file browser under Vercel → **Storage 
 
 - Free Vercel Blob storage covers a typical wedding's photos. Check the current limits on Vercel's pricing page if you expect thousands of pictures.
 - Anyone with the link to `photos.html` can upload. Only someone with the passcode can view.
+
+## Run it locally
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Opens on http://localhost:3000 with working reservations and uploads (stored in `.local-store/`, passcode `1234`).

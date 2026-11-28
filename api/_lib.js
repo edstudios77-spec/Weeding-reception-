@@ -1,10 +1,22 @@
 // Shared helpers for the photo API (files starting with "_" are not exposed as endpoints).
 import { createHmac, timingSafeEqual } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+// The site's settings live in assets/config.js (a browser script). The server reads the
+// same file so dates and table settings are never duplicated.
+let cachedConfig;
+export function siteConfig() {
+  if (!cachedConfig) {
+    const code = fs.readFileSync(path.join(process.cwd(), "assets", "config.js"), "utf8");
+    const win = {};
+    new Function("window", code)(win);
+    cachedConfig = win.WEDDING;
+  }
+  return cachedConfig;
+}
 
 export const PREFIX = "photos/";
-// "private" keeps photos visible only through the passcode-protected album.
-// Set BLOB_ACCESS=public in Vercel only if you created a *public* Blob store.
-export const ACCESS = process.env.BLOB_ACCESS === "public" ? "public" : "private";
 const COOKIE = "album";
 
 export const json = (data, status = 200, headers = {}) =>
@@ -23,7 +35,7 @@ export function pinMatches(pin) {
 }
 
 export function sessionCookie() {
-  return `${COOKIE}=${sessionValue()}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 60}`;
+  return `${COOKIE}=${sessionValue()}; Path=/; HttpOnly; ${process.env.LOCAL_STORE_DIR ? "" : "Secure; "}SameSite=Lax; Max-Age=${60 * 60 * 24 * 60}`;
 }
 
 export function isLoggedIn(request) {

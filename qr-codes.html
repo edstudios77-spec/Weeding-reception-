@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>QR Codes · Bernice & Victor</title>
-<meta name="description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Program, seating, RSVP and photo sharing.">
+<meta name="description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Reserve your seat, find your table and share your photos.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bernice &amp; Victor">
 <meta property="og:title" content="Bernice &amp; Victor are getting married · 1 May 2027">
-<meta property="og:description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Program, seating, RSVP and photo sharing.">
+<meta property="og:description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Reserve your seat, find your table and share your photos.">
 <meta property="og:url" content="https://bernice-and-victor.vercel.app/qr-codes.html">
-<meta property="og:image" content="https://bernice-and-victor.vercel.app/assets/og.jpg">
+<meta property="og:image" content="https://bernice-and-victor.vercel.app/assets/og-v3.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://bernice-and-victor.vercel.app/assets/og.jpg">
+<meta name="twitter:image" content="https://bernice-and-victor.vercel.app/assets/og-v3.jpg">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,20 +105,27 @@
   function render() {
     const p = $("#pages"), t = $("#tables");
     p.innerHTML = t.innerHTML = "";
-    card(p, { kicker: "Welcome", title: "Our wedding", path: "", file: "qr-website" });
+    card(p, { kicker: "Welcome", title: "Our wedding story", path: "", file: "qr-website" });
+    card(p, { kicker: "Chapter I", title: "Our story", path: "story.html", file: "qr-story" });
     card(p, { kicker: "The ceremony", title: "Order of service", path: "program.html", file: "qr-program" });
     card(p, { kicker: "The reception", title: "Program & menu", path: "reception.html", file: "qr-reception" });
-    card(p, { kicker: "Seating", title: "Find your seat", path: "tables.html", file: "qr-seating" });
-    card(p, { kicker: "Kindly reply", title: "RSVP", path: "rsvp.html", file: "qr-rsvp" });
+    card(p, { kicker: "Seating", title: "Find your table", path: "tables.html", file: "qr-find-table" });
+    card(p, { kicker: "Kindly reply", title: "Reserve your seat", path: "rsvp.html", file: "qr-reserve" });
     card(p, { kicker: "Share the love", title: "Upload your photos", path: "photos.html", file: "qr-photos" });
     const by = {};
     W.guests.forEach((g) => (by[g.table] = by[g.table] || []).push(g.name));
-    for (let i = 1; i <= (W.tableCount || 0); i++) by[i] = by[i] || [];
+    if (seated) Object.entries(seated).forEach(([t, list]) => (by[t] = list.slice()));
+    for (let i = 1; i <= ((W.seating || {}).tableCount || 0); i++) by[i] = by[i] || [];
     Object.keys(by).map(Number).sort((a, b) => a - b).forEach((n) =>
       card(t, { num: n, title: (W.tableNames || {})[n], who: by[n].length ? by[n] : null, path: "tables.html?table=" + n, file: "qr-table-" + n }));
   }
   base.addEventListener("change", render);
-  window.WEDDING_UTIL.requireAdmin().then((ok) => { if (ok) render(); else if (!location.protocol.startsWith("http")) render(); });
+  let seated = null;
+  window.WEDDING_UTIL.requireAdmin().then(async (ok) => {
+    if (!ok && location.protocol.startsWith("http")) return;
+    try { seated = ((await window.WEDDING_UTIL.api("/api/seats?admin=1")).seating || {}).tables || null; } catch (e) {}
+    render();
+  });
 })();
 </script>
 </body>

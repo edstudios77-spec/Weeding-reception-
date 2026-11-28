@@ -14,7 +14,7 @@ window.WEDDING = {
   },
 
   // Used for the live countdown. Format: YYYY-MM-DDTHH:MM:SS (24-hour clock)
-  dateTime: "2027-05-01T10:00:00",
+  dateTime: "2027-05-01T10:00:00Z",   // Accra time (GMT)
   dateShort: "01 · 05 · 2027",
   dateLong: "Saturday, 1 May 2027",
   city: "East Legon, Accra",
@@ -92,22 +92,26 @@ window.WEDDING = {
     menu: []
   },
 
-  /* ---------------- RSVP (Google Form) ----------------
-     googleFormUrl: the full docs.google.com/forms link.
-     responsesUrl:  the Google Sheet with the answers (shown on the admin page). */
   rsvp: {
-    googleFormUrl: "",
-    responsesUrl: "",
-    deadline: "Kindly reply by 1 April 2027"
+    deadline: "Kindly reserve your seat by 24 April 2027"
   },
 
-  /* ---------------- Tables & guest list ----------------
-     tableCount: how many table cards to print.
-     guests: one line per guest, e.g. { name: "Ama Mensah", table: 3 }      */
-  tableCount: 20,
+  /* ---------------- Seat reservations & tables ----------------
+     Guests reserve a seat on the website (rsvp.html). When reservations close,
+     every guest is given a table automatically, parties stay together, and
+     guests can then search their name on the "Find your table" page.         */
+  seating: {
+    closes: "2027-04-24T23:59:00Z",   // reservations close; tables are assigned right after
+    seatsPerTable: 10,
+    tableCount: 20,                   // table cards to print (more are added automatically if needed)
+    reservedTables: [1],              // never auto-filled (head table)
+    maxGuests: 4,                     // people a guest may register with them
+    sides: ["Bride's family & friends", "Groom's family & friends", "Friends of both"]
+  },
   tableNames: {
     1: "Head Table"
   },
+  /* Guests with a fixed table, e.g. the head table: { name: "Ama Mensah", table: 1 } */
   guests: [],
 
   photos: {

@@ -6,17 +6,17 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#fbfbfa">
 <title>Admin · Bernice & Victor</title>
-<meta name="description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Program, seating, RSVP and photo sharing.">
+<meta name="description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Reserve your seat, find your table and share your photos.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bernice &amp; Victor">
 <meta property="og:title" content="Bernice &amp; Victor are getting married · 1 May 2027">
-<meta property="og:description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Program, seating, RSVP and photo sharing.">
+<meta property="og:description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Reserve your seat, find your table and share your photos.">
 <meta property="og:url" content="https://bernice-and-victor.vercel.app/admin.html">
-<meta property="og:image" content="https://bernice-and-victor.vercel.app/assets/og.jpg">
+<meta property="og:image" content="https://bernice-and-victor.vercel.app/assets/og-v3.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://bernice-and-victor.vercel.app/assets/og.jpg">
+<meta name="twitter:image" content="https://bernice-and-victor.vercel.app/assets/og-v3.jpg">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,17 +27,29 @@
 <div class="shell">
   <main id="content">
     <div class="page-head reveal">
+      <div class="chapter-label">Behind the scenes</div>
       <h1 class="italic-title">Admin</h1>
       <p class="soft" style="font-size:15px;margin:0 0 6px">For the couple and planners only</p>
     </div>
-    <form class="section reveal" id="login" style="padding-bottom:44px">
+    <form class="form-card reveal" id="login">
       <div class="field"><label for="pin">Passcode</label><input id="pin" type="password" autocomplete="current-password" required></div>
-      <button class="btn" style="margin-top:8px">Sign in</button>
-      <p class="faint" id="msg" style="font-size:14px;font-style:italic;margin-top:14px"></p>
+      <button class="btn" style="width:100%">Sign in</button>
+      <p class="form-msg" id="msg"></p>
     </form>
     <div id="panel" class="hidden">
-      <div class="admin-links" id="links"></div>
-      <p class="center faint" style="font-size:14px;padding:0 32px 36px">Names, dates, program and guest list are edited in <em>assets/config.js</em>.</p>
+      <div class="stats" id="stats"></div>
+      <div class="panel" id="sides"></div>
+      <div class="panel" id="seatPanel"></div>
+      <div class="panel">
+        <h3>Guest list</h3>
+        <p class="sub">Everyone who reserved a seat. Tap × to remove someone.</p>
+        <div class="field" style="margin-bottom:4px"><input id="filter" type="search" placeholder="Search guests"></div>
+        <div class="glist" id="glist"></div>
+        <div style="margin-top:12px"><a class="btn ghost" href="/api/seats?admin=csv">Download CSV</a></div>
+      </div>
+      <div class="panel" id="planPanel"></div>
+      <div class="admin-links" id="links" style="margin-top:6px"></div>
+      <p class="center faint" style="font-size:13.5px;padding:0 30px 34px">Names, dates, program and settings live in <em>assets/config.js</em>.</p>
     </div>
   </main>
 </div>
@@ -45,38 +57,83 @@
 <script src="assets/app.js"></script>
 <script>
 (function () {
-  const { $, icon, esc } = window.WEDDING_UTIL;
+  const { $, icon, esc, api, fmtDate } = window.WEDDING_UTIL;
   const W = window.WEDDING;
   const next = new URLSearchParams(location.search).get("next");
   const safeNext = next && /^[a-z-]+\.html$/.test(next) ? next : null;
+  const COLORS = ["#5d2e8c", "#f0b8c6", "#c5a25a", "#cdb4e6"];
+  let data = null;
 
-  function showPanel() {
-    if (safeNext) { location.replace(safeNext); return; }
-    const links = [
-      ["qr-codes.html", "qr", "QR codes", "Print signs and table cards"],
-      ["gallery.html", "album", "Photo album", "Every photo guests have shared"],
-      ["tables.html", "seat", "Seating", "Check the seating chart"]
-    ];
-    if (W.rsvp.responsesUrl) links.push([W.rsvp.responsesUrl, "sheet", "RSVP responses", "Google Sheet of replies"]);
-    else if (W.rsvp.googleFormUrl) links.push([W.rsvp.googleFormUrl.replace(/viewform.*/, "edit#responses"), "sheet", "RSVP responses", "Open the form's responses"]);
-    $("#links").innerHTML = links.map(([h, ic, t, d]) =>
-      '<a href="' + esc(h) + '"' + (h.startsWith("http") ? ' target="_blank" rel="noopener"' : "") + '>' + icon(ic, "") +
-      '<span><b>' + esc(t) + '</b><span class="d">' + esc(d) + '</span></span><span class="arr">›</span></a>').join("");
-    $("#login").classList.add("hidden");
-    $("#panel").classList.remove("hidden");
+  async function refresh() {
+    data = await api("/api/seats?admin=1");
+    const photos = await api("/api/photos").catch(() => ({ photos: [] }));
+    const people = data.people, seating = data.seating;
+    const parties = new Set(people.map((p) => p.party)).size;
+    const where = new Map((seating ? seating.index : []).map((x) => [x.key, x.table]));
+    $("#stats").innerHTML = [
+      [people.length, "Guests reserved"], [parties, "Parties"],
+      [seating ? Object.keys(seating.tables).length : "–", "Tables in use"], [photos.photos.length, "Photos shared"]
+    ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+
+    const sides = (W.seating.sides || []).concat([""]);
+    const counts = sides.map((s) => people.filter((p) => (p.side || "") === s).length);
+    $("#sides").innerHTML = `<h3>Who's coming</h3><div class="bar">${counts.map((c, i) => c ? `<i style="width:${(c / Math.max(1, people.length)) * 100}%;background:${COLORS[i]}"></i>` : "").join("")}</div>
+      <div class="legend">${sides.map((s, i) => counts[i] ? `<span><em style="background:${COLORS[i]}"></em>${esc(s || "Not specified")} · ${counts[i]}</span>` : "").join("") || "<span>No reservations yet</span>"}</div>`;
+
+    $("#seatPanel").innerHTML = `<h3>Seating</h3>
+      <p class="sub">${data.closed ? "Reservations closed on " + esc(fmtDate(new Date(data.closes))) + "." : "Reservations are open until " + esc(fmtDate(new Date(data.closes))) + ". Tables are assigned automatically after that."}
+      ${seating ? " Tables were last assigned " + new Date(seating.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + "." : ""}</p>
+      <button class="btn" id="gen" type="button">${seating ? "Re-assign all tables" : "Assign tables now"}</button>
+      <p class="sub" style="margin:10px 0 0">${seating ? "Re-assigning may move guests who already know their table." : "You can assign early. Anyone who reserves afterwards is seated straight away."}</p>`;
+    $("#gen").onclick = async () => {
+      if (seating && !confirm("Re-assign every table? Guests may get a different table number.")) return;
+      $("#gen").disabled = true; $("#gen").textContent = "Assigning…";
+      const r = await api("/api/seats", { method: "POST", body: JSON.stringify({ action: "generate" }) });
+      window.WEDDING_UTIL.confetti(); await refresh();
+    };
+
+    const render = () => {
+      const f = $("#filter").value.trim().toLowerCase();
+      const list = people.filter((p) => !f || p.name.toLowerCase().includes(f));
+      $("#glist").innerHTML = list.map((p) => `<div class="grow"><div><div class="nm">${esc(p.name)}</div><div class="sd">${esc(p.side || "")}${p.partyNames && p.partyNames[0] !== p.name ? " · with " + esc(p.partyNames[0]) : ""}${p.phone ? " · " + esc(p.phone) : ""}</div></div>
+        <span class="tb">${where.has(p.key) ? "Table " + where.get(p.key) : ""}</span><button title="Remove" data-k="${esc(p.key)}">×</button></div>`).join("") || '<p class="sub" style="margin:10px 0">No guests yet.</p>';
+      $("#glist").querySelectorAll("button[data-k]").forEach((b) => b.onclick = async () => {
+        if (!confirm("Remove this guest's reservation?")) return;
+        await api("/api/seats", { method: "POST", body: JSON.stringify({ action: "delete", key: b.dataset.k }) });
+        refresh();
+      });
+    };
+    $("#filter").oninput = render; render();
+
+    $("#planPanel").innerHTML = seating ? `<h3>Table plan</h3><p class="sub">Tap a name to move them to another table.</p>
+      <div class="plan">${Object.keys(seating.tables).sort((a, b) => a - b).map((t) => `<div class="tbl"><b>${t}</b><small>${seating.tables[t].length}/${seating.seatsPerTable}</small>
+      ${seating.tables[t].map((n) => `<div data-n="${esc(n)}">${esc(n)}</div>`).join("")}</div>`).join("")}</div>` : `<h3>Table plan</h3><p class="sub">The plan appears here once tables are assigned.</p>`;
+    $("#planPanel").querySelectorAll("[data-n]").forEach((el) => el.onclick = async () => {
+      const entry = seating.index.find((x) => x.name === el.dataset.n);
+      const to = prompt(`Move ${entry.name} to table:`, entry.table);
+      if (!to || +to === entry.table) return;
+      await api("/api/seats", { method: "POST", body: JSON.stringify({ action: "move", key: entry.key, table: +to }) });
+      refresh();
+    });
+
+    $("#links").innerHTML = [["qr-codes.html", "qr", "QR codes", "Print signs and table cards"], ["gallery.html", "album", "Photo book", "Every photo guests have shared"]]
+      .map(([h, ic, t, d]) => '<a href="' + h + '">' + icon(ic, "") + '<span><b>' + t + '</b><span class="d">' + d + '</span></span><span class="arr">›</span></a>').join("");
   }
 
-  fetch("/api/photos?check=1", { credentials: "same-origin" }).then((r) => r.ok && showPanel()).catch(() => {});
+  async function open() {
+    if (safeNext) { location.replace(safeNext); return; }
+    $("#login").classList.add("hidden"); $("#panel").classList.remove("hidden");
+    try { await refresh(); } catch (e) { $("#stats").innerHTML = '<p class="sub">' + esc(e.message) + '</p>'; }
+  }
 
+  fetch("/api/photos?check=1", { credentials: "same-origin" }).then((r) => r.ok && open()).catch(() => {});
   $("#login").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("#msg").textContent = "Signing in…";
     try {
-      const res = await fetch("/api/photos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pin: $("#pin").value }) });
-      if (!res.ok) { $("#msg").textContent = (await res.json().catch(() => ({}))).error || "Wrong passcode"; return; }
-      $("#msg").textContent = "";
-      showPanel();
-    } catch (err) { $("#msg").textContent = "Couldn't reach the server. Try again."; }
+      await api("/api/photos", { method: "POST", body: JSON.stringify({ pin: $("#pin").value }) });
+      $("#msg").textContent = ""; open();
+    } catch (err) { $("#msg").textContent = err.status === 401 ? "Wrong passcode" : err.message; }
   });
 })();
 </script>

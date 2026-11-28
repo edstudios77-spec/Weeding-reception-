@@ -56,36 +56,47 @@
     qr: S(`<rect x="9" y="9" width="11" height="11" rx="1"/><rect x="28" y="9" width="11" height="11" rx="1"/><rect x="9" y="28" width="11" height="11" rx="1"/>
       <path d="M13 13h3v3h-3zM32 13h3v3h-3zM13 32h3v3h-3z"/><path d="M28 28h4v4M36 28h3M28 36v3h4M35 33v6h4v-4"/>`),
     album: S(`<rect x="8" y="12" width="26" height="26" rx="1.5"/><path d="M14 8h26v26" opacity=".6"/><path d="M8 32l7.5-7.5 5.5 5.5 4.5-4.5L34 34"/><circle cx="26" cy="19.5" r="2.4"/>`),
-    sheet: S(`<path d="M13 6.5h16l7 7V41.5H13z"/><path d="M29 6.5v7h7"/><path d="M18 22h13M18 27.5h13M18 33h9" opacity=".7"/>`)
+    sheet: S(`<path d="M13 6.5h16l7 7V41.5H13z"/><path d="M29 6.5v7h7"/><path d="M18 22h13M18 27.5h13M18 33h9" opacity=".7"/>`),
+    ticket: S(`<path d="M7 15.5h34v5a3.5 3.5 0 0 0 0 7v5H7v-5a3.5 3.5 0 0 0 0-7z"/><path d="M30 16v16" stroke-dasharray="2 2.4" opacity=".7"/><path d="M14 21.5h10M14 26.5h7" opacity=".7"/>`)
   });
 
   /* ---------- helpers ---------- */
   const abs = (u) => new URL(u, location.href).href; // CSS variables resolve paths from the stylesheet, so use full URLs
   const img = (k) => { const v = W.images[k] || W.images.hero; return typeof v === "string" ? { src: v, pos: "50% 40%" } : v; };
   document.documentElement.style.setProperty("--hero-url", `url("${abs(img("hero").src)}")`);
-  const photo = (k, cls, inner = "") => { const i = img(k);
-    return `<div class="photo ${cls}" style='--img:url("${esc(abs(i.src))}");background-position:${esc(i.pos || "50% 40%")}' data-src="${esc(i.src)}">${inner}</div>`; };
+  const photo = (k, cls, inner = "", attrs = "") => { const i = img(k);
+    return `<div class="photo ${cls}" data-src="${esc(i.src)}" ${attrs}><div class="ph-img" style='--img:url("${esc(abs(i.src))}");background-position:${esc(i.pos || "50% 40%")}'></div>${inner}</div>`; };
   const names = () => `${esc(W.couple.partner1)}<span class="amp">&amp;</span>${esc(W.couple.partner2)}`;
   const tableName = (n) => (W.tableNames && W.tableNames[n]) || "";
-  const byTable = () => {
-    const t = {};
-    W.guests.forEach((g) => (t[g.table] = t[g.table] || []).push(g.name));
-    return t;
-  };
   const timeline = (items, withIcons) => `<ol class="timeline">${items.map((i) => `
       <li>${withIcons ? icon(i.icon || "church", "") : ""}
         <div style="${withIcons ? "" : "grid-column:2 / 4"}">${i.time ? `<div class="t">${esc(i.time)}</div>` : ""}<div class="what">${esc(i.title)}</div>${i.detail ? `<div class="detail">${esc(i.detail)}</div>` : ""}</div></li>`).join("")}</ol>`;
-  const timeRule = (t) => (t ? `<div class="time-rule">${esc(t)}</div>` : `<div class="time-rule">${esc(W.dateShort)}</div>`);
+  const timeRule = (t) => `<div class="time-rule">${esc(t || W.dateShort)}</div>`;
   const venue = (v) => v.venue
     ? `<p class="caps venue-name">${esc(v.venue)}</p><p class="addr">${esc(v.address)}${v.dressCode ? `<br>Dress code · ${esc(v.dressCode)}` : ""}</p>`
     : `<p class="caps venue-name">Venue details</p><p class="addr" style="font-style:italic">To be announced soon</p>`;
+  const S8 = W.seating || {};
+  const closesAt = S8.closes ? new Date(S8.closes) : null;
+  const fmtDate = (d) => d ? d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
+  const fmtShort = (d) => d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : "";
+  const isOpen = () => !closesAt || Date.now() < closesAt.getTime();
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const api = async (url, opts = {}) => {
+    const r = await fetch(url, { credentials: "same-origin", ...opts, headers: { "content-type": "application/json", ...(opts.headers || {}) } });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(data.error || "Something went wrong. Please try again."); e.status = r.status; throw e; }
+    return data;
+  };
 
   const shell = $(".shell");
   const content = $("#content");
 
   /* ---------- menu (all pages) ---------- */
   const MENU = [["index.html", "Home"], ["story.html", "Our Story"], ["program.html", "Ceremony"], ["reception.html", "Reception"],
-    ["tables.html", "Find Your Table"], ["rsvp.html", "RSVP"], ["photos.html", "Share Photos"]];
+    ["rsvp.html", "Reserve Your Seat"], ["tables.html", "Find Your Table"], ["photos.html", "Share Photos"]];
   const here = location.pathname.split("/").pop() || "index.html";
   if (!document.body.dataset.nomenu) {
     const menu = document.createElement("div");
@@ -106,98 +117,155 @@
   }
 
   /* Sub pages get a photo header with a back button */
-  function subHeader(title, iconName, photoKey = "story1") {
+  function subHeader(title, iconName, photoKey = "story1", kicker = "") {
     const head = document.createElement("div");
     head.innerHTML = `
       <a class="topbtn left" href="index.html" aria-label="Back to home">${ICONS.back}</a>
       ${photo(photoKey, "sub-hero tear-b", `<div class="inner"><div class="script names">${names()}</div><div class="caps">${esc(W.dateShort)}</div></div>`)}
-      ${title != null ? `<div class="page-head reveal">${iconName ? icon(iconName, "ico-lg") : ""}<h1 class="italic-title">${esc(title)}</h1>${sprig()}</div>` : ""}`;
+      ${title != null ? `<div class="page-head reveal">${kicker ? `<div class="chapter-label">${esc(kicker)}</div>` : ""}${iconName ? icon(iconName, "ico-lg") : ""}<h1 class="italic-title">${esc(title)}</h1>${sprig()}</div>` : ""}`;
     shell.prepend(...head.childNodes);
   }
 
   const foot = () => `<div class="foot"><div class="caps">${esc(W.couple.partner1)} &amp; ${esc(W.couple.partner2)} · ${esc(W.dateShort)}</div></div>`;
+
+  /* ---------- confetti (lilac, purple, blush, gold) ---------- */
+  function confetti() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = document.createElement("canvas"); c.className = "confetti"; document.body.append(c);
+    const ctx = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+    const resize = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; };
+    resize();
+    const colors = ["#5d2e8c", "#c5a25a", "#f4c9d3", "#cdb4e6", "#e3c98f"];
+    const parts = Array.from({ length: 140 }, () => ({
+      x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .42,
+      vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 4, r: Math.random() * 6 + 4,
+      a: Math.random() * Math.PI, va: (Math.random() - .5) * .3, c: colors[(Math.random() * colors.length) | 0], s: Math.random() < .5
+    }));
+    let t = 0;
+    (function frame() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
+      parts.forEach((p) => {
+        p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, 1 - t / 160);
+        if (p.s) ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); else { ctx.beginPath(); ctx.arc(0, 0, p.r / 3, 0, 7); ctx.fill(); }
+        ctx.restore();
+      });
+      if (++t < 170) requestAnimationFrame(frame); else c.remove();
+    })();
+  }
+
+  /* Count-up roll for table numbers */
+  function rollTo(el, n) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = n; return; }
+    const start = performance.now(), dur = 1300;
+    (function step(now) {
+      const p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 4);
+      el.textContent = p < 1 ? Math.max(1, Math.round(e * n + (1 - e) * Math.random() * Math.max(n, 9))) : n;
+      if (p < 1) requestAnimationFrame(step);
+    })(start);
+  }
+
+  /* Calendar invite */
+  function downloadICS() {
+    const start = new Date(W.dateTime);
+    const end = new Date(start.getTime() + 10 * 36e5);
+    const f = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const r = W.reception;
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BV//Wedding//EN", "BEGIN:VEVENT",
+      `UID:${f(start)}-bv@wedding`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
+      `SUMMARY:${W.couple.partner1} & ${W.couple.partner2}'s Wedding`,
+      `LOCATION:${[r.venue, r.address].filter(Boolean).join(", ")}`,
+      `DESCRIPTION:${location.origin}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    a.download = "bernice-and-victor-wedding.ics"; a.click();
+  }
 
   /* ---------- pages ---------- */
   const pages = {
     home() {
       const c = W.ceremony, r = W.reception;
       content.innerHTML = `
-        ${photo("hero", "hero tear-b", `
-          <div class="caps">We're getting married</div>
-          <div class="script names">${names()}</div>
-          <div class="when">${esc(W.dateShort)}</div>
-          ${sprig()}`)}
+        <header class="hero2">
+          <div class="ph-img" style='--img:url("${esc(abs(img("hero").src))}");background-position:${esc(img("hero").pos)}'></div>
+          <div class="eyebrow enter" style="animation-delay:.25s">The wedding of</div>
+          <h1 class="script names enter" style="animation-delay:.4s">${names()}</h1>
+          <div class="full enter" style="animation-delay:.55s">${esc(W.couple.fullName1)}<br>&amp; ${esc(W.couple.fullName2)}</div>
+          <div class="facts enter" style="animation-delay:.7s"><span>${esc(W.dateLong)}</span><i class="dot"></i><span>${esc(W.city)}</span></div>
+          <div class="chips enter" id="countdown" style="animation-delay:.85s">
+            <div><b data-k="d">0</b><span>Days</span></div><div><b data-k="h">0</b><span>Hours</span></div>
+            <div><b data-k="m">0</b><span>Mins</span></div><div><b data-k="s">0</b><span>Secs</span></div>
+          </div>
+          <div class="cta-row enter" style="animation-delay:1s">
+            ${isOpen() ? `<a class="btn" href="rsvp.html">Reserve your seat</a>` : `<a class="btn" href="tables.html">Find your table</a>`}
+            <a class="btn ghost" href="story.html">Our story</a>
+          </div>
+          <div class="scroll-cue enter" style="animation-delay:1.3s">Scroll to begin our story<i></i></div>
+        </header>
 
-        <div class="countdown reveal" id="countdown">
-          <div><b data-k="d">0</b><span>Days</span></div><div><b data-k="h">0</b><span>Hours</span></div>
-          <div><b data-k="m">0</b><span>Minutes</span></div><div><b data-k="s">0</b><span>Seconds</span></div>
+        <section class="section reveal">
+          <div class="chapter-label">Chapter I</div>
+          <h2 class="italic-title">How it all began</h2>
+          <p class="lede">“${esc(W.story.intro)}”</p>
+          <a class="link-arrow" href="story.html">Read our story</a>
+        </section>
+
+        <div style="height:22px"></div>
+        ${photo("story1", "story tear-tb", `<span class="tear-top"></span>`, "data-parallax")}
+
+        <section class="section reveal" style="padding-top:18px">
+          <div class="chapter-label">Chapter II</div>
+          <h2 class="italic-title">The day we say “I do”</h2>
+          <p class="soft" style="font-size:15px;margin:2px 0 14px">${esc(W.dateLong)}</p>
+        </section>
+        <div class="duo-cards reveal">
+          <div class="mini">${icon("church", "")}<h3>Ceremony</h3><div class="t">${esc(c.time || "Time to follow")}</div>
+            <div class="v">${esc(c.venue || "Venue to be announced")}</div><div class="a">${esc(c.address || "Details coming soon")}</div>
+            <a class="btn" href="program.html">Program</a></div>
+          <div class="mini">${icon("glasses", "")}<h3>Reception</h3><div class="t">${esc(r.time || "Time to follow")}</div>
+            <div class="v">${esc(r.venue)}</div><div class="a">${esc(r.address)}</div>
+            <a class="btn" href="reception.html">Details</a></div>
         </div>
-        ${knot()}
-
-        <section class="section reveal">
-          ${icon("heart", "ico-lg")}
-          <h2 class="italic-title">Our Story</h2>
-          <p class="quote" style="font-size:19px;margin-bottom:18px">${esc(W.story.intro)}</p>
-          <a class="btn" href="story.html">Read our story</a>
-        </section>
-        ${knot()}
-
-        <section class="section reveal">
-          ${icon("church", "ico-lg")}
-          <h2 class="italic-title">Ceremony</h2>
-          ${timeRule(c.time)}
-          ${venue(c)}
-          <a class="btn" href="program.html">View program</a>
-        </section>
-        ${knot()}
-
-        <section class="section reveal">
-          ${icon("glasses", "ico-lg")}
-          <h2 class="italic-title">Reception</h2>
-          ${timeRule(r.time)}
-          ${venue(r)}
-          <a class="btn" href="reception.html">View details</a>
-        </section>
-
-        <div style="height:40px"></div>
-        ${photo("story1", "story tear-tb", `<span class="tear-top"></span>`)}
-
         <div class="day-head reveal">
-          <div class="script mono">${esc(W.couple.monogram)}</div>
-          <div class="row">${sprig("flip")}<span class="caps">The wedding day</span>${sprig()}</div>
+          <div class="row">${sprig("flip")}<span class="caps">The day at a glance</span>${sprig()}</div>
         </div>
         <div class="reveal">${timeline(W.day, true)}</div>
+        ${knot()}
 
-        <section class="section reveal">
-          ${icon("seat", "ico-lg")}
-          <h2 class="italic-title">Find your table</h2>
-          <p class="soft" style="font-size:15px;margin-bottom:18px">Type your name to see where you're seated.</p>
-          <a class="btn" href="tables.html">Seating chart</a>
+        <section class="section reveal" id="seat-chapter">
+          <div class="chapter-label">Chapter III</div>
+          ${icon("ticket", "ico-lg")}
+          <h2 class="italic-title">A seat at our table</h2>
+          <ol class="steps">
+            <li class="${isOpen() ? "" : "done"}"><div class="n">1</div><div><b>Reserve your seat</b><span>Add your name${S8.maxGuests ? " and anyone coming with you" : ""} before ${esc(fmtShort(closesAt))}.</span></div></li>
+            <li class="${isOpen() ? "" : "done"}"><div class="n">2</div><div><b>We set the tables</b><span>Everyone is seated automatically, families together.</span></div></li>
+            <li><div class="n">3</div><div><b>Find your table</b><span>Search your name here or scan the QR code at the venue.</span></div></li>
+          </ol>
+          <div class="cta-row">
+            ${isOpen() ? `<a class="btn" href="rsvp.html">Reserve your seat</a><a class="btn ghost" href="tables.html">Find your table</a>`
+              : `<a class="btn" href="tables.html">Find your table</a>`}
+          </div>
         </section>
 
-        <div style="height:46px"></div>
-        ${photo("story2", "story tear-tb to-mist", `<span class="tear-top"></span>`)}
+        <div style="height:34px"></div>
+        ${photo("story2", "story tear-tb to-mist", `<span class="tear-top"></span>`, "data-parallax")}
 
         <section class="mist tear-b">
           <div class="reveal">
+            <div class="chapter-label">Chapter IV</div>
             ${icon("camera", "ico-md")}
-            <p class="caps" style="color:var(--ink);font-size:11px;margin:10px auto 0;max-width:none">Share the love</p>
+            <h2 class="italic-title">Through your eyes</h2>
             <p>${esc(W.photos.intro)}</p>
             <a class="btn tag" href="photos.html">${esc(W.couple.hashtag || "Upload photos")}</a>
           </div>
         </section>
 
-        <section class="section reveal" style="padding-top:44px">
-          ${icon("envelope", "ico-md")}
-          <p class="caps" style="font-size:11px;margin-top:10px">Kindly reply</p>
-          <p class="soft" style="font-size:15px;margin-bottom:18px">${esc(W.rsvp.deadline)}</p>
-          <a class="btn" href="rsvp.html">RSVP</a>
-        </section>
-
         <div class="closing reveal">
-          <div class="script mono">${esc(W.couple.monogram)}</div>
+          <div class="chapter-label">Epilogue</div>
+          <div class="script mono" style="margin-top:8px">${esc(W.couple.monogram)}</div>
           ${sprig()}
-          <div class="caps">With love · ${esc(W.dateShort)}</div>
+          <p class="lede" style="margin-top:10px">We can't wait to celebrate with you.</p>
+          <div class="caps">${esc(W.dateShort)} · ${esc(W.city)}</div>
         </div>`;
       startCountdown();
     },
@@ -205,16 +273,16 @@
     story() {
       const s = W.story;
       const chapters = s.chapters.filter((c) => c.text && c.text.trim());
-      subHeader("Our Story", "heart", "story1");
+      subHeader("Our Story", "heart", "story1", "Chapter I");
       const chapter = (c) => `<section class="chapter reveal">${c.when ? `<div class="when">${esc(c.when)}</div>` : ""}<h2 class="italic-title">${esc(c.title)}</h2>${sprig()}${c.text.split(/\n\n+/).map((p) => `<p class="body">${esc(p)}</p>`).join("")}</section>`;
       const half = Math.ceil(chapters.length / 2);
       content.innerHTML = `
         <section class="section reveal"><p class="quote">“${esc(s.intro)}”</p></section>
         ${knot()}
         ${chapters.slice(0, half).map(chapter).join(knot())}
-        ${chapters.length ? `<div style="height:28px"></div>` : ""}
+        ${chapters.length ? `<div style="height:20px"></div>` : ""}
         <div class="duo reveal">${photo("hero", "")}${photo("story2", "")}</div>
-        <div style="height:30px"></div>
+        <div style="height:24px"></div>
         ${chapters.slice(half).map(chapter).join(knot())}
         ${chapters.length > half ? knot() : ""}
         <section class="chapter reveal">
@@ -222,15 +290,15 @@
           <h2 class="italic-title">Forever begins</h2>
           ${sprig()}
           <p class="body">And now we can't wait to celebrate the start of our forever with the people we love most.</p>
-          <p class="full-names" style="margin-top:22px">${esc(W.couple.fullName1)}<br>&amp;<br>${esc(W.couple.fullName2)}</p>
+          <p class="full-names" style="margin-top:18px">${esc(W.couple.fullName1)}<br>&amp;<br>${esc(W.couple.fullName2)}</p>
         </section>
-        <div class="section btn-stack reveal" style="padding:18px 0 26px"><a class="btn" href="rsvp.html">RSVP</a></div>
+        <div class="section btn-stack reveal" style="padding:14px 0 22px"><a class="btn" href="${isOpen() ? "rsvp.html" : "tables.html"}">${isOpen() ? "Reserve your seat" : "Find your table"}</a></div>
         ${foot()}`;
     },
 
     program() {
       const c = W.ceremony;
-      subHeader("Order of Service", "church", "hero");
+      subHeader("Order of Service", "church", "hero", "Chapter II · The vows");
       content.innerHTML = `
         <section class="section reveal">
           ${timeRule(c.time)}
@@ -239,13 +307,13 @@
         </section>
         ${knot()}
         <div class="reveal">${timeline(c.program, false)}</div>
-        <div class="section reveal" style="padding-bottom:20px"><a class="btn" href="reception.html">Reception</a></div>
+        <div class="section reveal" style="padding-bottom:18px"><a class="btn" href="reception.html">Reception</a></div>
         ${foot()}`;
     },
 
     reception() {
       const r = W.reception;
-      subHeader("Reception", "glasses", "story2");
+      subHeader("Reception", "glasses", "story2", "Chapter II · The celebration");
       content.innerHTML = `
         <section class="section reveal">
           ${timeRule(r.time)}
@@ -260,94 +328,179 @@
             <p class="caps" style="font-size:11px;margin:10px 0 14px">Menu</p>
             ${r.menu.map((m) => `<div class="menu-item">${esc(m)}</div>`).join("")}
           </section>${knot()}` : ""}
-        <div class="section btn-stack reveal" style="padding-bottom:22px">
+        <div class="section btn-stack reveal" style="padding-bottom:18px">
           <a class="btn" href="tables.html">Find your table</a>
           <a class="btn ghost" href="photos.html">Share photos</a>
         </div>
         ${foot()}`;
     },
 
-    tables() {
-      const t = byTable();
-      const nums = Object.keys(t).map(Number).sort((a, b) => a - b);
-      const q = new URLSearchParams(location.search).get("table");
-
-      if (q && /^\d+$/.test(q)) {
-        const who = t[q] || [];
-        subHeader(null, null, "story1");
+    /* ---------- Reserve your seat ---------- */
+    rsvp() {
+      subHeader("Reserve your seat", "ticket", "story2", "Chapter III");
+      if (!isOpen()) {
         content.innerHTML = `
-          <section class="section reveal" style="padding-top:18px">
-            <p class="caps faint" style="font-size:11px">Welcome to table</p>
-            <div class="big-num">${esc(q)}</div>
-            ${tableName(q) ? `<p class="italic-title" style="font-size:24px">${esc(tableName(q))}</p>` : ""}
-            ${sprig()}
-            ${who.length ? `<ul class="guest-list">${who.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`
-              : `<p class="quote" style="font-size:19px;margin:18px auto 28px">We're so glad you're here. Enjoy the celebration!</p>`}
-            <div class="btn-stack">
-              <a class="btn" href="photos.html">Share your photos</a>
-              <a class="btn ghost" href="reception.html">Reception program</a>
-            </div>
-            <p style="margin-top:22px;font-size:15px"><a class="soft" href="tables.html">Not your table?</a></p>
-          </section>
-          ${foot()}`;
+          <div class="notice-card reveal"><p class="lede" style="margin-top:0">Reservations closed on ${esc(fmtShort(closesAt))} and every guest now has a table.</p>
+          <a class="btn" href="tables.html">Find your table</a></div>${foot()}`;
         return;
       }
-
-      subHeader("Find your table", "seat", "story1");
-      if (!W.guests.length) {
-        content.innerHTML = `
-          <section class="section reveal">
-            <p class="quote" style="font-size:20px">The seating chart will be shared here closer to the day.</p>
-            <p class="soft" style="font-size:15px;margin-top:14px">On the day, scan the card on your table or ask an usher.</p>
-          </section>${knot()}${foot()}`;
-        return;
-      }
+      const sides = S8.sides || [];
+      const max = S8.maxGuests ?? 4;
       content.innerHTML = `
-        <section class="section reveal">
-          <div class="field"><label for="q">Your name</label><input id="q" type="search" placeholder="Start typing…" autocomplete="off"></div>
-          <div class="results" id="results"></div>
+        <section class="section reveal" style="padding-bottom:4px">
+          <p class="lede" style="margin-top:0">Let us know you're coming and we'll save you a seat.</p>
+          <p class="faint" style="font-size:14px;margin-bottom:6px">Reservations close ${esc(fmtDate(closesAt))}. Tables are revealed right after.</p>
         </section>
-        ${knot()}
-        <section class="section reveal">
-          <div class="tables">${nums.map((n) => `
-            <a href="tables.html?table=${n}">
-              <div class="num">${n}</div>
-              <div class="caps tn">${esc(tableName(n) || "Table")}</div>
-              <div class="who">${t[n].map(esc).join("<br>")}</div>
-            </a>`).join("")}</div>
-        </section>
+        <form class="form-card reveal" id="rsvpForm" novalidate>
+          <div class="field"><label for="fname">Your full name</label><input id="fname" name="name" type="text" autocomplete="name" required maxlength="60" placeholder="e.g. Ama Serwaa Mensah"></div>
+          ${sides.length ? `<div class="field"><label>You're here for</label><div class="pills">${sides.map((s, i) =>
+            `<label><input type="radio" name="side" value="${esc(s)}" ${i === 0 ? "" : ""}><span>${esc(s)}</span></label>`).join("")}</div></div>` : ""}
+          <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="So we can reach you"></div>
+          ${max ? `<div class="field" style="margin-bottom:0"><label>Coming with others?</label></div>
+          <div class="extra" id="extra"></div>
+          <button type="button" class="add-guest" id="addGuest">+ Add a guest</button>` : ""}
+          <input class="hp" name="website" tabindex="-1" autocomplete="off">
+          <button class="btn" style="width:100%">Reserve my seat</button>
+          <p class="form-msg" id="msg"></p>
+        </form>
+        <p class="center faint" style="font-size:13.5px;padding:0 30px 6px">Already reserved? <a href="tables.html" style="color:var(--olive)">Check your status</a></p>
         ${foot()}`;
 
-      const input = $("#q"), out = $("#results");
-      input.addEventListener("input", () => {
-        const term = input.value.trim().toLowerCase();
-        if (term.length < 2) { out.innerHTML = ""; return; }
-        const hits = W.guests.filter((g) => g.name.toLowerCase().includes(term));
-        out.innerHTML = hits.length
-          ? hits.map((g) => `<a class="res" href="tables.html?table=${g.table}"><span class="n">${esc(g.name)}</span><span class="tb">Table ${esc(g.table)}</span></a>`).join("")
-          : `<p class="soft" style="font-size:15px;font-style:italic">We couldn't find that name. An usher will be happy to help.</p>`;
+      const extra = $("#extra"), add = $("#addGuest");
+      const sync = () => { if (add) add.style.display = extra.children.length >= max ? "none" : ""; };
+      add && (add.onclick = () => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<div class="field"><label>Guest ${extra.children.length + 2}</label><input type="text" maxlength="60" placeholder="Full name"></div><button type="button" class="icon-btn" aria-label="Remove">×</button>`;
+        row.querySelector("button").onclick = () => { row.remove(); [...extra.children].forEach((r, i) => (r.querySelector("label").textContent = "Guest " + (i + 2))); sync(); };
+        extra.append(row); row.querySelector("input").focus(); sync();
+      });
+      $("#fname").value = store.get("reservedName");
+
+      $("#rsvpForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = e.target, msg = $("#msg"), btn = f.querySelector(".btn");
+        const name = f.elements.name.value.trim();
+        if (name.split(/\s+/).length < 2) { msg.textContent = "Please enter your first and last name."; f.elements.name.focus(); return; }
+        btn.disabled = true; btn.textContent = "Reserving…"; msg.textContent = "";
+        try {
+          const res = await api("/api/seats", { method: "POST", body: JSON.stringify({
+            action: "register", name, phone: f.phone.value, website: f.website.value,
+            side: (f.querySelector("input[name=side]:checked") || {}).value || "",
+            guests: [...extra?.querySelectorAll("input") || []].map((i) => i.value.trim()).filter(Boolean)
+          }) });
+          store.set("reservedName", res.names[0] || name);
+          const first = (res.names[0] || name).split(" ")[0];
+          content.innerHTML = `
+            <section class="section" style="padding-top:6px">
+              <svg class="check" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34"/><path d="M23 37l9 9 17-19"/></svg>
+              <h2 class="italic-title">${res.updated ? "Updated" : "You're on the list"}, ${esc(first)}!</h2>
+              <div class="name-chips">${res.names.map((n) => `<span>${esc(n)}</span>`).join("")}</div>
+              <p class="lede" style="margin-top:0">${res.table ? `Your table is ready: <b style="color:var(--olive)">Table ${res.table}</b>.` : `Your table will be revealed on ${esc(fmtShort(new Date(new Date(res.closes).getTime() + 864e5)))}.`}</p>
+              <div class="btn-stack" style="margin-top:6px">
+                <button class="btn" type="button" id="cal">Add to calendar</button>
+                <a class="btn ghost" href="tables.html">${res.table ? "See my table" : "Check my status"}</a>
+              </div>
+            </section>${knot()}${foot()}`;
+          $("#cal").onclick = downloadICS;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          confetti();
+        } catch (err) {
+          msg.textContent = err.message; btn.disabled = false; btn.textContent = "Reserve my seat";
+        }
       });
     },
 
-    rsvp() {
-      const url = W.rsvp.googleFormUrl;
-      subHeader("Kindly reply", "envelope", "story2");
-      const canEmbed = /docs\.google\.com\/forms/.test(url);
-      const embed = url.replace(/[?#].*$/, "") + "?embedded=true";
+    /* ---------- Find your table ---------- */
+    tables() {
+      const q = new URLSearchParams(location.search).get("table");
+      if (q && /^\d+$/.test(q)) return tableWelcome(+q);
+
+      subHeader("Find your table", "seat", "story1", "Chapter III");
       content.innerHTML = `
-        <section class="section reveal">
-          <p class="soft">${esc(W.rsvp.deadline)}</p>
-          ${!url ? `<p class="faint" style="font-style:italic;margin-top:16px">The RSVP form will open here soon.</p>`
-            : `<div style="margin-top:16px"><a class="btn ${canEmbed ? "ghost" : ""}" href="${esc(url)}" target="_blank" rel="noopener">${canEmbed ? "Open in new tab" : "Reply now"}</a></div>`}
-        </section>
-        ${url && canEmbed ? `<iframe class="rsvp-frame" src="${esc(embed)}" title="RSVP form">Loading…</iframe>` : ""}
+        <form class="form-card reveal" id="find" style="margin-top:0">
+          <div class="search-row">
+            <div class="field"><label for="q">Your name</label><input id="q" type="search" autocomplete="name" placeholder="First and last name" required></div>
+            <button class="btn">Find</button>
+          </div>
+        </form>
+        <div id="result" aria-live="polite"></div>
+        ${isOpen() ? `<p class="center faint" style="font-size:13.5px;padding:0 30px 4px">Haven't reserved yet? <a href="rsvp.html" style="color:var(--olive)">Reserve your seat</a></p>` : ""}
         ${foot()}`;
+      const input = $("#q"), out = $("#result");
+      input.value = store.get("reservedName");
+
+      const show = (m) => {
+        out.innerHTML = `
+          <div class="ticket">
+            <div class="k">Welcome</div>
+            <div class="who">${esc(m.name)}</div>
+            <div class="k" style="margin-top:6px">Your table</div>
+            <div class="num" id="num">1</div>
+            ${m.tableName ? `<div class="tn">${esc(m.tableName)}</div>` : ""}
+            <div class="perf"></div>
+            ${m.tablemates.length ? `<div class="k" style="margin-bottom:10px">Sharing your table</div><div class="mates">${m.tablemates.map((n) => `<span>${esc(n)}</span>`).join("")}</div>` : ""}
+            <div class="meta">${esc(W.couple.partner1)} &amp; ${esc(W.couple.partner2)} · ${esc(W.dateShort)}</div>
+          </div>
+          <div class="btn-stack" style="margin-bottom:16px"><a class="btn" href="photos.html">Share your photos</a><a class="btn ghost" href="reception.html">Reception program</a></div>`;
+        rollTo($("#num"), m.table);
+        out.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(confetti, 900);
+        store.set("reservedName", m.name);
+      };
+
+      async function find(name) {
+        out.innerHTML = `<div class="shimmer"></div>`;
+        try {
+          const [res] = await Promise.all([api("/api/seats?q=" + encodeURIComponent(name)), new Promise((r) => setTimeout(r, 650))]);
+          if (res.status === "seated") {
+            if (res.matches.length === 1 || res.matches[0].name.toLowerCase() === name.toLowerCase()) return show(res.matches[0]);
+            out.innerHTML = `<p class="center caps faint" style="font-size:10px;margin:4px 0 10px">Which one is you?</p><div class="pick">${res.matches.map((m, i) =>
+              `<button type="button" data-i="${i}">${esc(m.name)}<span>Table ${m.table}</span></button>`).join("")}</div>`;
+            out.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => show(res.matches[+b.dataset.i])));
+          } else if (res.status === "registered") {
+            out.innerHTML = `<div class="notice-card"><svg class="check" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34"/><path d="M23 37l9 9 17-19"/></svg>
+              <h2 class="italic-title" style="font-size:25px">You're on the list, ${esc(res.name.split(" ")[0])}!</h2>
+              <p class="lede" style="margin:4px auto 0">Tables are revealed on ${esc(fmtShort(new Date(new Date(res.closes).getTime() + 864e5)))}. Come back then and your seat will be waiting.</p></div>`;
+          } else {
+            out.innerHTML = `<div class="notice-card"><p class="lede" style="margin-top:0">We couldn't find “${esc(name)}”.</p>
+              <p class="faint" style="font-size:14px">Try your full name as you reserved it${res.open ? ", or reserve your seat now" : ", or ask an usher. We'll take care of you"}.</p>
+              ${res.open ? `<a class="btn" href="rsvp.html">Reserve your seat</a>` : ""}</div>`;
+          }
+        } catch (err) { out.innerHTML = `<div class="notice-card"><p class="faint">${esc(err.message)}</p></div>`; }
+      }
+      $("#find").addEventListener("submit", (e) => { e.preventDefault(); const v = input.value.trim(); if (v.length >= 2) find(v); });
+      if (new URLSearchParams(location.search).get("name")) { input.value = new URLSearchParams(location.search).get("name"); find(input.value); }
     },
 
-    photos() { subHeader("Share the love", "camera", "story2"); },
-    gallery() { subHeader("Our album", "album", "hero"); },
+    photos() { subHeader("Share the love", "camera", "story2", "Chapter IV"); },
+    gallery() { subHeader("Our photo book", "album", "hero", "Through your eyes"); },
     admin() { subHeader(null, null, "hero"); }
   };
+
+  /* A table's own QR code lands here */
+  async function tableWelcome(n) {
+    subHeader(null, null, "story1");
+    content.innerHTML = `
+      <section class="section" style="padding-top:12px">
+        <p class="caps faint" style="font-size:11px">Welcome to table</p>
+        <div class="big-num">${n}</div>
+        ${tableName(n) ? `<p class="italic-title" style="font-size:24px">${esc(tableName(n))}</p>` : ""}
+        ${sprig()}
+        <div id="who"><div class="shimmer" style="height:120px;margin:14px 0"></div></div>
+        <div class="btn-stack" style="margin-top:8px">
+          <a class="btn" href="photos.html">Share your photos</a>
+          <a class="btn ghost" href="reception.html">Reception program</a>
+        </div>
+        <p style="margin-top:18px;font-size:15px"><a class="soft" href="tables.html">Not your table? Search your name</a></p>
+      </section>${foot()}`;
+    try {
+      const res = await api("/api/seats?table=" + n);
+      $("#who").innerHTML = res.guests && res.guests.length
+        ? `<ul class="guest-list">${res.guests.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>`
+        : `<p class="lede" style="margin:16px auto 22px">We're so glad you're here. Enjoy the celebration!</p>`;
+    } catch (e) { $("#who").innerHTML = `<p class="lede" style="margin:16px auto 22px">We're so glad you're here. Enjoy the celebration!</p>`; }
+  }
 
   /* ---------- countdown ---------- */
   function startCountdown() {
@@ -357,7 +510,7 @@
     const tick = () => {
       const d = Math.max(0, target - Date.now());
       const v = { d: Math.floor(d / 864e5), h: Math.floor(d / 36e5) % 24, m: Math.floor(d / 6e4) % 60, s: Math.floor(d / 1e3) % 60 };
-      el.querySelectorAll("b").forEach((b) => (b.textContent = v[b.dataset.k]));
+      el.querySelectorAll("b").forEach((b) => (b.textContent = String(v[b.dataset.k]).padStart(b.dataset.k === "d" ? 1 : 2, "0")));
       if (d === 0) { el.innerHTML = `<div style="grid-column:1/-1" class="italic-title">Just married</div>`; clearInterval(timer); }
     };
     const timer = setInterval(tick, 1000);
@@ -376,8 +529,33 @@
   /* Gentle fade-in while scrolling */
   const io = "IntersectionObserver" in window && new IntersectionObserver((entries) => entries.forEach((e) => {
     if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-  }), { threshold: 0.12 });
+  }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
   document.querySelectorAll(".reveal").forEach((el) => (io ? io.observe(el) : el.classList.add("in")));
+
+  /* Scroll progress line + parallax photos */
+  const bar = document.createElement("div");
+  bar.className = "progress"; bar.innerHTML = "<i></i>";
+  document.body.append(bar);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const layers = [...document.querySelectorAll("[data-parallax] > .ph-img")];
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      bar.firstChild.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      if (!still) layers.forEach((l) => {
+        const r = l.parentElement.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) return;
+        const p = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+        l.style.transform = `translate3d(0, ${(-p * 7).toFixed(2)}%, 0)`;
+      });
+      ticking = false;
+    });
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  onScroll();
 
   /* Admin-only pages: send to the admin login if not signed in */
   async function requireAdmin() {
@@ -388,5 +566,5 @@
     } catch (e) { return false; }
   }
 
-  window.WEDDING_UTIL = { esc, $, icon, sprig, knot, ICONS, photo, requireAdmin };
+  window.WEDDING_UTIL = { esc, $, icon, sprig, knot, ICONS, photo, requireAdmin, api, confetti, fmtDate, fmtShort };
 })();

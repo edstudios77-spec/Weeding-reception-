@@ -1,6 +1,6 @@
 // POST /api/photos {pin} — unlocks the album (sets a cookie).
 // GET  /api/photos        — lists every uploaded photo (album must be unlocked).
-import { list } from "@vercel/blob";
+import { store } from "./_store.js";
 import { PREFIX, json, pinMatches, sessionCookie, isLoggedIn } from "./_lib.js";
 
 export async function POST(request) {
@@ -13,13 +13,7 @@ export async function POST(request) {
 export async function GET(request) {
   if (!isLoggedIn(request)) return json({ error: "Locked" }, 401);
   if (new URL(request.url).searchParams.has("check")) return json({ ok: true }, 200, { "cache-control": "no-store" });
-  const all = [];
-  let cursor;
-  do {
-    const page = await list({ prefix: PREFIX, cursor, limit: 1000 });
-    all.push(...page.blobs);
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
+  const all = await store.list(PREFIX);
 
   const photos = all
     .sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt))

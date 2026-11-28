@@ -2,8 +2,13 @@
   "name": "wedding-website",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@vercel/blob": "^2.9.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs"
   }
 }
