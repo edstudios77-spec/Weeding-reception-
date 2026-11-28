@@ -5,12 +5,12 @@
    ========================================================================== */
 window.WEDDING = {
   couple: {
-    partner1: "Bernice",
-    partner2: "Victor",
-    fullName1: "Bernice Naa Yarley Mensah",
-    fullName2: "Victor Armah Attoh",
-    monogram: "B & V",
-    hashtag: "#BerniceAndVictor"
+    partner1: "Victor",
+    partner2: "Bernice",
+    fullName1: "Victor Armah Attoh",
+    fullName2: "Bernice Naa Yarley Mensah",
+    monogram: "V & B",
+    hashtag: "#VictorAndBernice"
   },
 
   // Used for the live countdown. Format: YYYY-MM-DDTHH:MM:SS (24-hour clock)

@@ -1,6 +1,6 @@
-# Bernice & Victor · Wedding Website
+# Victor & Bernice · Wedding Website
 
-Live at **https://bernice-and-victor.vercel.app**. Every push to this branch redeploys automatically.
+Live at **https://victor-and-bernice.vercel.app**. Every push to this branch redeploys automatically.
 
 One website for the whole day:
 
