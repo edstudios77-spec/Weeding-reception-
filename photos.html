@@ -2,33 +2,33 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3eee6">
 <title>Share Photos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital@0;1&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="photos">
-<main>
-  <h1 class="page-title">Share Your Photos</h1>
-  <p class="page-sub" id="intro"></p>
-  <hr class="divider">
-
-  <div class="card">
-    <label for="name">Your name (optional)</label>
-    <input id="name" type="text" placeholder="So we know who took it" maxlength="40" autocomplete="name">
-    <div class="btn-row" style="margin-top:16px">
-      <button class="btn" id="take">📷 Take a photo</button>
-      <button class="btn secondary" id="choose">🖼️ Choose from gallery</button>
-    </div>
-    <input id="camera" type="file" accept="image/*" capture="environment" class="hidden">
-    <input id="files" type="file" accept="image/*" multiple class="hidden">
-    <p class="muted small center" id="summary" style="margin:14px 0 0">You can upload as many photos as you like.</p>
-    <ul class="upload-list" id="list"></ul>
-  </div>
-  <p class="center muted small">Photos are private and only seen by the couple.</p>
-</main>
+<div class="shell">
+  <main id="content">
+    <section class="section reveal">
+      <p class="soft" id="intro" style="font-size:16px;max-width:320px;margin:0 auto 26px"></p>
+      <div class="field"><label for="name">Your name</label><input id="name" type="text" placeholder="Optional" maxlength="40" autocomplete="name"></div>
+      <div class="btn-stack" style="margin-top:26px">
+        <button class="btn" id="take" type="button">Take a photo</button>
+        <button class="btn ghost" id="choose" type="button">Choose from library</button>
+      </div>
+      <input id="camera" type="file" accept="image/*" capture="environment" class="hidden">
+      <input id="files" type="file" accept="image/*" multiple class="hidden">
+      <p class="faint" id="summary" style="font-size:14px;font-style:italic;margin-top:20px">Share as many as you like.</p>
+      <ul class="thumbs" id="list"></ul>
+    </section>
+    <div class="knot" aria-hidden="true"><svg viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><path d="M3 3c3 0 5 2 8 4 3-2 5-4 8-4M3 11c3 0 5-2 8-4 3 2 5 4 8 4"/></svg></div>
+    <p class="center faint" style="font-size:14px;padding:0 32px 36px">Your photos are private and seen only by the couple.</p>
+  </main>
+</div>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 <script>
@@ -45,28 +45,23 @@
   $("#camera").onchange = (e) => handle(e.target);
   $("#files").onchange = (e) => handle(e.target);
 
-  let done = 0, failed = 0;
+  let done = 0, failed = 0, running = 0;
   const queue = [];
-  let running = 0;
 
   function handle(input) {
-    [...input.files].forEach((f) => queue.push(addItem(f)));
+    [...input.files].forEach((file) => {
+      const li = document.createElement("li");
+      li.innerHTML = '<div class="st">Waiting</div>';
+      $("#list").prepend(li);
+      queue.push({ file, li });
+    });
     input.value = "";
     pump();
   }
-
-  function addItem(file) {
-    const li = document.createElement("li");
-    li.innerHTML = '<div class="status">Waiting…</div>';
-    $("#list").prepend(li);
-    return { file, li };
-  }
-
   function pump() {
     while (running < 2 && queue.length) {
-      const job = queue.shift();
       running++;
-      upload(job).finally(() => { running--; pump(); });
+      upload(queue.shift()).finally(() => { running--; pump(); });
     }
   }
 
@@ -81,37 +76,30 @@
       c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
       const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
       if (blob) return blob;
-    } catch (e) { /* fall back to the original file */ }
+    } catch (e) { /* keep the original */ }
     return file;
   }
 
   async function upload({ file, li }) {
-    const status = li.querySelector(".status");
-    status.textContent = "Uploading…";
+    const st = li.querySelector(".st");
+    st.textContent = "Sending";
     try {
       const blob = await shrink(file);
       const img = document.createElement("img");
       img.src = URL.createObjectURL(blob);
       li.prepend(img);
-      if (blob.size > 4.4 * 1024 * 1024) throw new Error("Photo too large");
+      if (blob.size > 4.4 * 1024 * 1024) throw new Error("Too large");
       const res = await fetch("/api/upload", {
         method: "POST",
-        headers: {
-          "content-type": blob.type || "image/jpeg",
-          "x-guest-name": encodeURIComponent(nameInput.value.trim())
-        },
+        headers: { "content-type": blob.type || "image/jpeg", "x-guest-name": encodeURIComponent(nameInput.value.trim()) },
         body: blob
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Upload failed");
-      status.textContent = "✓ Sent";
-      status.className = "status ok";
-      done++;
+      if (!res.ok) throw new Error("Try again");
+      st.textContent = "Sent"; st.className = "st ok"; done++;
     } catch (e) {
-      status.textContent = "✗ " + e.message;
-      status.className = "status err";
-      failed++;
+      st.textContent = e.message === "Too large" ? "Too large" : "Try again"; st.className = "st err"; failed++;
     }
-    $("#summary").textContent = `${done} photo${done === 1 ? "" : "s"} shared${failed ? `, ${failed} failed (try again)` : ""}. Thank you! 💛`;
+    $("#summary").textContent = done + " photo" + (done === 1 ? "" : "s") + " shared" + (failed ? " · " + failed + " didn't send, please try again" : "") + ". Thank you.";
   }
 })();
 </script>

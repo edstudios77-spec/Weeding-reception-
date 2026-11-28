@@ -7,118 +7,103 @@
 <title>QR Codes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital@0;1&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-  .qr-card { text-align: center; margin: 0; break-inside: avoid; page-break-inside: avoid; }
-  .qr-card .kicker { letter-spacing: 2px; text-transform: uppercase; font-size: 11px; color: var(--muted); }
-  .qr-card h3 { margin: 4px 0 8px; font-size: 24px; }
-  .qr-card canvas { width: 180px; height: 180px; margin: 0 auto; display: block; }
-  .qr-card .url { font-size: 11px; color: var(--muted); word-break: break-all; margin: 8px 0; }
-  .qr-card .table-num { font-family: var(--serif); font-size: 56px; color: var(--gold); line-height: 1; }
-  .qr-card .names { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .shell.wide { max-width: 980px; }
+  .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; padding: 0 24px 30px; }
+  .qr-card { position: relative; text-align: center; padding: 30px 22px 24px; background: var(--noise), #f7f3ec; border: 1px solid #e3dbcd; break-inside: avoid; page-break-inside: avoid; }
+  .qr-card::after { content: ""; position: absolute; inset: 7px; border: 1px solid #ebe4d7; pointer-events: none; }
+  .qr-card .caps { font-size: 10px; color: var(--faint); }
+  .qr-card .mono { font-size: 30px; line-height: 1.1; margin: 2px 0 6px; }
+  .qr-card .num { font-variant-numeric: lining-nums; font-family: var(--serif); font-size: 78px; line-height: .95; }
+  .qr-card .ttl { font-family: var(--serif); font-style: italic; font-size: 24px; margin: 4px 0 14px; }
+  .qr-card canvas { width: 150px; height: 150px; margin: 0 auto; display: block; }
+  .qr-card .who { font-size: 13.5px; color: var(--soft); margin: 14px 0 0; line-height: 1.5; }
+  .qr-card .scan { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--faint); margin-top: 10px; }
+  .qr-card .dl { margin-top: 14px; min-width: 0; padding: 8px 16px; font-size: 10px; position: relative; z-index: 1; }
+  .qr-card .url { font-size: 10px; color: var(--faint); word-break: break-all; margin-top: 6px; }
+  h2.sec { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 28px; text-align: center; margin: 34px 0 18px; }
   @media print {
-    .site-header, .site-nav, footer, .no-print, .qr-card .dl { display: none !important; }
-    body { background: #fff; }
-    main { max-width: none; padding: 0; }
-    .qr-grid { grid-template-columns: repeat(2, 1fr); }
-    .card { border: 1px solid #ccc; }
-    h2.section { break-before: page; }
-    h2.section:first-of-type { break-before: auto; }
+    body { background: #fff; } body::before { display: none; }
+    .shell { box-shadow: none; margin: 0; max-width: none; background: #fff; }
+    .no-print, .dl, .url { display: none !important; }
+    .qr-grid { grid-template-columns: 1fr 1fr; gap: 14px; padding: 0; }
+    h2.sec.pagebreak { break-before: page; }
   }
 </style>
 </head>
 <body data-page="qr">
-<main class="wide">
-  <h1 class="page-title">QR Codes</h1>
-  <p class="page-sub">Print these and place them at the ceremony, reception entrance and on each table</p>
-  <hr class="divider">
-
-  <div class="card no-print">
-    <label for="base">Website address the QR codes point to</label>
-    <input id="base" type="text">
-    <p class="muted small" style="margin:8px 0 12px">This fills in automatically once the site is live. Only change it if you use a custom domain.</p>
-    <button class="btn" onclick="window.print()">🖨️ Print all</button>
-  </div>
-
-  <h2 class="section center">Pages</h2>
-  <div class="qr-grid" id="pages"></div>
-
-  <h2 class="section center">Table cards</h2>
-  <div class="qr-grid" id="tables"></div>
-</main>
+<div class="shell wide">
+  <main id="content">
+    <div class="page-head">
+      <h1 class="italic-title">QR Codes</h1>
+      <p class="soft" style="font-size:15px">Print these for the church, the reception entrance and every table.</p>
+    </div>
+    <section class="section no-print" style="max-width:460px;margin:0 auto">
+      <div class="field"><label for="base">Website address</label><input id="base" type="text"></div>
+      <p class="faint" style="font-size:13px;font-style:italic;margin:-6px 0 18px">Filled in automatically once the site is live. Change it only for a custom domain.</p>
+      <button class="btn" type="button" onclick="window.print()">Print all</button>
+    </section>
+    <h2 class="sec">Signs</h2>
+    <div class="qr-grid" id="pages"></div>
+    <h2 class="sec pagebreak">Table cards</h2>
+    <div class="qr-grid" id="tables"></div>
+  </main>
+</div>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/vendor/qrcode.js"></script>
 <script>
 (function () {
-  const { $, esc } = window.WEDDING_UTIL;
+  const { $, esc, sprig } = window.WEDDING_UTIL;
   const W = window.WEDDING;
-  const baseInput = $("#base");
-  const guess = location.protocol.startsWith("http") ? location.origin + location.pathname.replace(/[^/]*$/, "") : "https://your-site.vercel.app/";
-  baseInput.value = guess;
+  const base = $("#base");
+  base.value = location.protocol.startsWith("http") ? location.origin + location.pathname.replace(/[^/]*$/, "") : "https://your-site.vercel.app/";
 
   function drawQR(canvas, text) {
     const qr = qrcode(0, "M");
-    qr.addData(text);
-    qr.make();
-    const n = qr.getModuleCount(), margin = 2, scale = 16;
-    canvas.width = canvas.height = (n + margin * 2) * scale;
+    qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), m = 2, s = 16;
+    canvas.width = canvas.height = (n + m * 2) * s;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#2f2a26";
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
-      if (qr.isDark(r, c)) ctx.fillRect((c + margin) * scale, (r + margin) * scale, scale, scale);
+    ctx.fillStyle = "#f7f3ec"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#3a3832";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect((c + m) * s, (r + m) * s, s, s);
   }
 
-  function card(container, { kicker, title, big, names, path, file }) {
-    const base = baseInput.value.trim().replace(/\/?$/, "/");
-    const url = base + path;
+  function card(box, o) {
+    const url = base.value.trim().replace(/\/?$/, "/") + o.path;
     const el = document.createElement("div");
-    el.className = "card qr-card";
-    el.innerHTML = `
-      <div class="kicker">${esc(kicker)}</div>
-      ${big ? `<div class="table-num">${esc(big)}</div>` : ""}
-      <h3>${esc(title)}</h3>
-      <canvas></canvas>
-      ${names ? `<p class="names">${esc(names)}</p>` : ""}
-      <div class="url">${esc(url)}</div>
-      <button class="btn secondary dl" style="padding:6px 14px;font-size:14px">Download PNG</button>`;
-    const canvas = el.querySelector("canvas");
-    drawQR(canvas, url);
-    el.querySelector(".dl").onclick = () => {
-      const a = document.createElement("a");
-      a.download = file + ".png";
-      a.href = canvas.toDataURL("image/png");
-      a.click();
-    };
-    container.append(el);
+    el.className = "qr-card";
+    el.innerHTML = (o.num != null
+        ? '<div class="caps">Table</div><div class="num">' + esc(o.num) + '</div>' + (o.title ? '<div class="ttl">' + esc(o.title) + '</div>' : '<div style="height:14px"></div>')
+        : '<div class="script mono">' + esc(W.couple.monogram) + '</div><div class="caps">' + esc(o.kicker) + '</div><div class="ttl">' + esc(o.title) + '</div>')
+      + '<canvas></canvas>'
+      + (o.who ? '<p class="who">' + o.who.map(esc).join(" · ") + '</p>' : '<p class="scan">Scan with your phone camera</p>')
+      + '<div style="margin-top:12px">' + sprig() + '</div>'
+      + '<button class="btn ghost dl" type="button">Download QR</button><div class="url">' + esc(url) + '</div>';
+    const cv = el.querySelector("canvas");
+    drawQR(cv, url);
+    el.querySelector(".dl").onclick = () => { const a = document.createElement("a"); a.download = o.file + ".png"; a.href = cv.toDataURL("image/png"); a.click(); };
+    box.append(el);
   }
 
   function render() {
-    const couple = `${W.couple.partner1} & ${W.couple.partner2}`;
-    const pages = $("#pages"), tables = $("#tables");
-    pages.innerHTML = tables.innerHTML = "";
-    card(pages, { kicker: couple, title: "Wedding Website", path: "", file: "qr-website" });
-    card(pages, { kicker: "Scan for the", title: "Ceremony Program", path: "program.html", file: "qr-program" });
-    card(pages, { kicker: "Scan for the", title: "Reception Program", path: "reception.html", file: "qr-reception" });
-    card(pages, { kicker: "Scan to", title: "Find Your Seat", path: "tables.html", file: "qr-seating" });
-    card(pages, { kicker: "Scan to", title: "RSVP", path: "rsvp.html", file: "qr-rsvp" });
-    card(pages, { kicker: "Scan to", title: "Share Your Photos", path: "photos.html", file: "qr-photos" });
-
-    const byTable = {};
-    W.guests.forEach((g) => (byTable[g.table] = byTable[g.table] || []).push(g.name));
-    Object.keys(byTable).map(Number).sort((a, b) => a - b).forEach((n) => {
-      const nm = W.tableNames && W.tableNames[n];
-      card(tables, {
-        kicker: "Table", big: n, title: nm || "Welcome",
-        names: byTable[n].join(" · "),
-        path: "tables.html?table=" + n, file: "qr-table-" + n
-      });
-    });
+    const p = $("#pages"), t = $("#tables");
+    p.innerHTML = t.innerHTML = "";
+    card(p, { kicker: "Welcome", title: "Our wedding", path: "", file: "qr-website" });
+    card(p, { kicker: "The ceremony", title: "Order of service", path: "program.html", file: "qr-program" });
+    card(p, { kicker: "The reception", title: "Program & menu", path: "reception.html", file: "qr-reception" });
+    card(p, { kicker: "Seating", title: "Find your seat", path: "tables.html", file: "qr-seating" });
+    card(p, { kicker: "Kindly reply", title: "RSVP", path: "rsvp.html", file: "qr-rsvp" });
+    card(p, { kicker: "Share the love", title: "Upload your photos", path: "photos.html", file: "qr-photos" });
+    const by = {};
+    W.guests.forEach((g) => (by[g.table] = by[g.table] || []).push(g.name));
+    Object.keys(by).map(Number).sort((a, b) => a - b).forEach((n) =>
+      card(t, { num: n, title: (W.tableNames || {})[n], who: by[n], path: "tables.html?table=" + n, file: "qr-table-" + n }));
   }
-  baseInput.addEventListener("change", render);
+  base.addEventListener("change", render);
   render();
 })();
 </script>

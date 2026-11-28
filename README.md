@@ -13,9 +13,19 @@ One website for the whole day:
 | `gallery.html` | **For you only.** Private album, locked with a passcode |
 | `qr-codes.html` | **For you only.** Printable QR codes for every page, plus one card per table |
 
-## 1. Add your details
+## 1. Add your details and photos
 
-Edit **`assets/config.js`**. Everything is in that one file: names, date, venues, program items, menu, RSVP link and the guest list with table numbers.
+Edit **`assets/config.js`**. Everything is in that one file: names, monogram, date (for the countdown), the "wedding day" timeline, venues, program items, menu, RSVP link and the guest list with table numbers.
+
+Add three photos of the couple to **`assets/images/`**:
+
+| File | Where it shows |
+|------|----------------|
+| `hero.jpg` | Big opening photo, and the dark background on computers |
+| `couple-1.jpg` | Middle of the home page, and the top of every inner page |
+| `couple-2.jpg` | Above the "Share the love" section |
+
+Portrait (tall) photos look best. Until they're added, a soft placeholder shows.
 
 ## 2. Create the RSVP Google Form
 
