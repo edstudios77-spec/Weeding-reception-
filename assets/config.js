@@ -21,9 +21,9 @@ window.WEDDING = {
 
   /* Photos: file + which part of the photo to keep in view ("x% y%") */
   images: {
-    hero:   { src: "assets/images/hero.jpg",     pos: "50% 30%" },
+    hero:   { src: "assets/images/couple-2.jpg", pos: "56% 28%" },
     story1: { src: "assets/images/couple-1.jpg", pos: "50% 38%" },
-    story2: { src: "assets/images/couple-2.jpg", pos: "55% 22%" }
+    story2: { src: "assets/images/hero.jpg",     pos: "50% 30%" }
   },
 
   /* ---------------- Our story ----------------
