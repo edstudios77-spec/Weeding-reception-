@@ -583,3 +583,18 @@ canvas.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 * { font-feature-settings: "lnum" 1; }
 .chips b, .countdown b, .ticket .num { font-feature-settings: "lnum" 1, "tnum" 1; }
 .btn { white-space: nowrap; } .section .cta-row { flex-wrap: wrap; }
+/* hero: photo fills the whole hero, bright veil keeps the details readable */
+.hero2 { display: flex; flex-direction: column; justify-content: flex-end; min-height: max(100svh, 680px); padding: 0 20px 22px; }
+.hero2 > .ph-img { position: absolute; inset: 0; height: auto; margin: 0; }
+.hero2 > .ph-img::after { background: linear-gradient(180deg,
+  rgba(253,249,252,0) 0%, rgba(253,249,252,0) 30%, rgba(253,249,252,.5) 44%,
+  rgba(253,249,252,.82) 58%, rgba(253,249,252,.9) 78%, var(--paper) 100%); }
+.hero2 > .ph-img::before { background: linear-gradient(180deg, rgba(40,16,62,.3), transparent 18%); }
+.hero2 .eyebrow { margin-top: 0; }
+.hero2 .full { color: var(--soft); }
+.hero2 .chips div { background: rgba(255,255,255,.6); }
+.hero2 .eyebrow, .hero2 .names, .hero2 .full, .hero2 .facts, .hero2 .scroll-cue {
+  text-shadow: 0 0 18px rgba(253,249,252,.95), 0 0 6px rgba(253,249,252,.9), 0 0 2px rgba(253,249,252,.9); }
+.hero2 > .ph-img::after { background: linear-gradient(180deg,
+  rgba(253,249,252,0) 0%, rgba(253,249,252,0) 26%, rgba(253,249,252,.55) 40%,
+  rgba(253,249,252,.84) 54%, rgba(253,249,252,.9) 78%, var(--paper) 100%); }
