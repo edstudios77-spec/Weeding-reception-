@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share Photos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="photos">
+<main>
+  <h1 class="page-title">Share Your Photos</h1>
+  <p class="page-sub" id="intro"></p>
+  <hr class="divider">
+
+  <div class="card">
+    <label for="name">Your name (optional)</label>
+    <input id="name" type="text" placeholder="So we know who took it" maxlength="40" autocomplete="name">
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn" id="take">📷 Take a photo</button>
+      <button class="btn secondary" id="choose">🖼️ Choose from gallery</button>
+    </div>
+    <input id="camera" type="file" accept="image/*" capture="environment" class="hidden">
+    <input id="files" type="file" accept="image/*" multiple class="hidden">
+    <p class="muted small center" id="summary" style="margin:14px 0 0">You can upload as many photos as you like.</p>
+    <ul class="upload-list" id="list"></ul>
+  </div>
+  <p class="center muted small">Photos are private and only seen by the couple.</p>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  const { $ } = window.WEDDING_UTIL;
+  $("#intro").textContent = window.WEDDING.photos.intro;
+
+  const nameInput = $("#name");
+  try { nameInput.value = localStorage.getItem("guestName") || ""; } catch (e) {}
+  nameInput.addEventListener("change", () => { try { localStorage.setItem("guestName", nameInput.value.trim()); } catch (e) {} });
+
+  $("#take").onclick = () => $("#camera").click();
+  $("#choose").onclick = () => $("#files").click();
+  $("#camera").onchange = (e) => handle(e.target);
+  $("#files").onchange = (e) => handle(e.target);
+
+  let done = 0, failed = 0;
+  const queue = [];
+  let running = 0;
+
+  function handle(input) {
+    [...input.files].forEach((f) => queue.push(addItem(f)));
+    input.value = "";
+    pump();
+  }
+
+  function addItem(file) {
+    const li = document.createElement("li");
+    li.innerHTML = '<div class="status">Waiting…</div>';
+    $("#list").prepend(li);
+    return { file, li };
+  }
+
+  function pump() {
+    while (running < 2 && queue.length) {
+      const job = queue.shift();
+      running++;
+      upload(job).finally(() => { running--; pump(); });
+    }
+  }
+
+  // Shrink big phone photos so they upload quickly (max 2000px, JPEG).
+  async function shrink(file) {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+      const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * scale);
+      c.height = Math.round(bmp.height * scale);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+      if (blob) return blob;
+    } catch (e) { /* fall back to the original file */ }
+    return file;
+  }
+
+  async function upload({ file, li }) {
+    const status = li.querySelector(".status");
+    status.textContent = "Uploading…";
+    try {
+      const blob = await shrink(file);
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(blob);
+      li.prepend(img);
+      if (blob.size > 4.4 * 1024 * 1024) throw new Error("Photo too large");
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        headers: {
+          "content-type": blob.type || "image/jpeg",
+          "x-guest-name": encodeURIComponent(nameInput.value.trim())
+        },
+        body: blob
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Upload failed");
+      status.textContent = "✓ Sent";
+      status.className = "status ok";
+      done++;
+    } catch (e) {
+      status.textContent = "✗ " + e.message;
+      status.className = "status err";
+      failed++;
+    }
+    $("#summary").textContent = `${done} photo${done === 1 ? "" : "s"} shared${failed ? `, ${failed} failed (try again)` : ""}. Thank you! 💛`;
+  }
+})();
+</script>
+</body>
+</html>
