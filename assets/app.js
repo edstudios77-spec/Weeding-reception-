@@ -517,27 +517,61 @@
     tick();
   }
 
-  /* ---------- opening animation (home page, once per visit) ---------- */
+  /* ---------- opening: a sealed envelope guests tap to open (home page, once per visit) ---------- */
   function playIntro() {
     let seen = false;
-    try { seen = sessionStorage.getItem("introSeen") === "1"; sessionStorage.setItem("introSeen", "1"); } catch (e) {}
-    if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try { seen = sessionStorage.getItem("introSeen") === "1"; } catch (e) {}
+    if (seen || new URLSearchParams(location.search).has("nointro")) return;
+    const [m1, m2] = W.couple.monogram.split("&").map((x) => x.trim());
+    const seal = `<svg viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <radialGradient id="wax" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#f8e6ae"/><stop offset=".42" stop-color="#d6b264"/><stop offset=".8" stop-color="#b08a3f"/><stop offset="1" stop-color="#8d6a2b"/></radialGradient>
+        <radialGradient id="dish" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#e2c27a"/><stop offset=".85" stop-color="#c7a252"/><stop offset="1" stop-color="#a98538"/></radialGradient>
+      </defs>
+      <circle class="ring" cx="60" cy="60" r="50" fill="none" stroke="#e3c98f" stroke-width="2"/>
+      <path d="M112.6 60.0 112.4 69.2 111.7 78.8 105.9 86.5 99.2 92.9 93.4 99.8 87.4 107.4 78.9 112.0 69.8 115.6 60.0 114.2 50.4 114.4 42.0 109.4 34.5 104.1 27.6 98.6 20.2 93.4 10.6 88.5 6.2 79.6 4.0 69.9 4.4 60.0 9.6 51.1 11.7 42.4 13.4 33.1 17.3 24.2 23.1 16.1 31.3 10.3 42.2 11.0 50.7 7.3 60.0 6.7 69.2 7.8 78.0 10.6 87.6 12.2 94.3 19.1 103.5 23.5 107.7 32.4 109.5 42.0 110.9 51.0Z" fill="url(#wax)"/>
+      <circle cx="60" cy="60" r="40" fill="url(#dish)"/>
+      <circle cx="60" cy="60" r="40" fill="none" stroke="#8d6a2b" stroke-opacity=".55" stroke-width="1.6"/>
+      <circle cx="60" cy="60" r="37.5" fill="none" stroke="#fff4d2" stroke-opacity=".55" stroke-width=".8"/>
+      <g font-family="Pinyon Script, cursive" text-anchor="middle">
+        <text x="45" y="77.5" font-size="40" fill="#fff4d2" opacity=".55">${esc(m1 || "")}</text>
+        <text x="43.5" y="76" font-size="40" fill="#7b5a22">${esc(m1 || "")}</text>
+        <text x="79.5" y="77.5" font-size="40" fill="#fff4d2" opacity=".55">${esc(m2 || "")}</text>
+        <text x="78" y="76" font-size="40" fill="#7b5a22">${esc(m2 || "")}</text>
+        <text x="61" y="62" font-size="15" fill="#7b5a22">&amp;</text>
+      </g>
+      <path d="M33 44a32 32 0 0 1 28-18" fill="none" stroke="#fff7dc" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`;
     const el = document.createElement("div");
     el.className = "intro";
-    el.setAttribute("aria-hidden", "true");
-    const sparks = Array.from({ length: 14 }, (_, i) =>
-      `<i class="spark" style="left:${8 + ((i * 53) % 84)}%;top:${10 + ((i * 37) % 80)}%;animation-delay:${(i % 7) * 0.2}s"></i>`).join("");
-    el.innerHTML = `<div class="glow"></div>${sparks}
-      <div class="env"><div class="back"></div>
-        <div class="card"><div class="k">The wedding of</div><div class="n">${esc(W.couple.partner1)} <span>&amp;</span> ${esc(W.couple.partner2)}</div><div class="d">${esc(W.dateShort)}</div></div>
-        <div class="front"></div><div class="flap"></div><div class="seal">${esc(W.couple.monogram.replace(/\s+/g, ""))}</div></div>
-      <div class="tap">Tap to skip</div>`;
+    el.innerHTML = `
+      <div class="env">
+        <div class="lining"></div>
+        <div class="fshadow"><div></div></div>
+        <div class="flap"><div class="side outer"></div><div class="side inner"></div>
+          <button class="seal" type="button" aria-label="Open the invitation">${seal}</button></div>
+        <div class="hint">Tap the seal to open</div>
+        <div class="words">
+          <div class="k">An unmissable event</div>
+          <div class="u">The union of</div>
+          <div class="n">${esc(W.couple.partner1)} <span>&amp;</span> ${esc(W.couple.partner2)}</div>
+          <div class="d">${esc(W.dateShort)}</div>
+        </div>
+      </div>`;
     document.body.append(el);
     document.body.classList.add("intro-on");
-    const finish = () => { document.body.classList.remove("intro-on"); setTimeout(() => el.remove(), 400); };
-    el.addEventListener("click", () => { el.classList.add("skip"); finish(); }, { once: true });
-    el.addEventListener("animationend", (e) => { if (e.target === el) finish(); });
-    setTimeout(finish, 2400);
+    let opened = false;
+    const open = () => {
+      if (opened) return; opened = true;
+      try { sessionStorage.setItem("introSeen", "1"); } catch (e) {}
+      el.classList.add("open");
+      if (navigator.vibrate) navigator.vibrate(12);
+      setTimeout(() => document.body.classList.remove("intro-on"), 700);
+      setTimeout(() => el.remove(), 1250);
+    };
+    el.querySelector(".seal").addEventListener("click", open);
+    el.querySelector(".env").addEventListener("click", (e) => { if (!e.target.closest(".seal")) open(); });
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.remove(); document.body.classList.remove("intro-on"); }
   }
   if (page === "home") playIntro();
 
