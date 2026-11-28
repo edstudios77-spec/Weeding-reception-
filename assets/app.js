@@ -517,9 +517,6 @@
     tick();
   }
 
-  /* ---------- opening envelope (assets/intro.js), home page only ---------- */
-  function playIntro() { if (window.WeddingIntro) window.WeddingIntro(W, esc); }
-  if (page === "home") playIntro();
 
   if (pages[page]) pages[page]();
 

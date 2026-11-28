@@ -601,49 +601,60 @@ canvas.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 
 
 
-/* ===================== intro: realistic sealed envelope ===================== */
-.intro { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center;
-  background: radial-gradient(120% 90% at 50% 30%, #4a2c62, #1d1127); }
-.intro .env { position: relative; width: min(100%, 470px); height: 100%; overflow: hidden; cursor: pointer; perspective: 1300px;
-  box-shadow: 0 0 90px rgba(0,0,0,.45); animation: introIn .7s ease both; -webkit-tap-highlight-color: transparent; }
-@keyframes introIn { from { opacity: 0; } }
-.intro .paper { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.intro .flap { position: absolute; left: 0; right: 0; top: 0; z-index: 3; transform-origin: 50% 0; }
-.intro .flap-svg { display: block; width: 100%; }
-.intro .seal { position: absolute; left: 50%; top: calc(var(--ay) - 4px); width: clamp(108px, 31vw, 136px); aspect-ratio: 1;
-  transform: translate(-50%, -50%); border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  filter: drop-shadow(0 2px 1.5px rgba(70,40,10,.45)) drop-shadow(0 12px 14px rgba(60,35,10,.28));
-  animation: sealIn .85s .35s cubic-bezier(.2,1.25,.35,1) both; }
-.intro .seal svg { width: 100%; height: 100%; display: block; overflow: visible; }
-@keyframes sealIn { from { opacity: 0; transform: translate(-50%, -50%) scale(1.5) rotate(-10deg); } }
-.intro .hint { position: absolute; left: 0; right: 0; top: calc(var(--ay) + 84px); z-index: 2; text-align: center;
-  font: 600 9.5px var(--serif); letter-spacing: .34em; text-transform: uppercase; color: #9a8790; text-shadow: 0 1px 0 #fff;
-  animation: introRise .8s 1.1s both, breathe 2.6s 2s ease-in-out infinite; }
-@keyframes breathe { 50% { opacity: .4; } }
-@keyframes introRise { from { opacity: 0; transform: translateY(12px); } }
-.intro .words { position: absolute; left: 0; right: 0; bottom: 7%; z-index: 2; text-align: center; animation: introRise .9s .6s both; }
-.intro .words .k { font: 600 10.5px var(--serif); letter-spacing: .42em; text-transform: uppercase; color: #a88f6a; text-shadow: 0 1px 0 #fff; }
-.intro .words .rule { width: 56px; height: 1px; margin: 10px auto 8px; background: linear-gradient(90deg, transparent, #c5a25a, transparent); }
-.intro .words .u { font: italic 18px var(--serif); color: #7f6b78; text-shadow: 0 1px 0 #fff; }
-.intro .words .n { font: 46px/1.1 var(--script); color: #4b2470; margin: 2px 0 6px;
-  text-shadow: 0 1px 0 rgba(255,255,255,.95), 0 -1px 0 rgba(59,33,82,.2); }
-.intro .words .n span { color: #b8944c; font-size: .55em; }
-.intro .words .d { font: 600 10.5px var(--serif); letter-spacing: .3em; text-transform: uppercase; color: #8f7b86; text-shadow: 0 1px 0 #fff; }
+/* ===================== intro: the sealed envelope (artwork in assets/intro/) ===================== */
+.intro { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center; background: #efe7d9; }
+@media (min-width: 560px) { .intro { background: radial-gradient(120% 90% at 50% 30%, #4a2c62, #1d1127); } }
+.intro .env { position: relative; width: min(100%, 470px); height: 100%; overflow: hidden; cursor: pointer; perspective: 1500px;
+  background: #efe7d9; box-shadow: 0 0 90px rgba(0,0,0,.4); -webkit-tap-highlight-color: transparent; }
+.intro .stage { position: absolute; left: 50%; top: 50%; width: max(100%, calc(100svh * 470 / 850)); aspect-ratio: 470 / 850;
+  transform: translate(-50%, -52%); opacity: 0; transition: opacity .35s ease; }
+.intro.ready .stage { opacity: 1; }
+.intro .stage > .body { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.intro .flap { position: absolute; left: 0; top: 0; width: 100%; height: 63.18%; transform-origin: 50% 0; z-index: 3; }
+.intro .flap > img { display: block; width: 100%; height: 100%; }
+.intro .seal { position: absolute; left: 50%; top: 92.55%; width: 52%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; z-index: 2; }
+.intro .seal img { position: relative; display: block; width: 100%; height: 100%; z-index: 1; animation: breathe 2.4s 1.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.035); } }
+.intro.ready .seal img { animation: sealIn .7s cubic-bezier(.2,1.3,.35,1) both, breathe 2.4s 1.2s ease-in-out infinite; }
+@keyframes sealIn { from { opacity: 0; transform: scale(1.45) rotate(-8deg); } }
+.intro .ripple { position: absolute; inset: 15%; border-radius: 50%; border: 2px solid rgba(197,162,90,.8);
+  box-shadow: 0 0 18px rgba(227,201,143,.6); opacity: 0; animation: ripple 2.2s 1s ease-out infinite; }
+.intro .ripple.r2 { animation-delay: 2.1s; }
+@keyframes ripple { 0% { opacity: .9; transform: scale(.95); } 100% { opacity: 0; transform: scale(1.75); } }
+.intro .cue { position: absolute; left: 50%; top: 72.5%; transform: translateX(-50%); z-index: 4; display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px 9px 12px; border-radius: 999px; white-space: nowrap; color: #4e3f2a;
+  background: rgba(255,252,245,.78); border: 1px solid rgba(197,162,90,.6); box-shadow: 0 6px 18px rgba(80,60,30,.15);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  font: 600 10.5px var(--serif); letter-spacing: .26em; text-transform: uppercase;
+  opacity: 0; animation: cueIn .6s 1.1s ease forwards, bob 1.8s 1.7s ease-in-out infinite; }
+.intro .cue svg { width: 18px; height: 18px; color: #b38b3f; animation: tap 1.8s 1.7s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes cueIn { to { opacity: 1; } }
+@keyframes bob { 50% { transform: translateX(-50%) translateY(-4px); } }
+@keyframes tap { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-2px) rotate(-8deg); } 45% { transform: scale(.88); } }
+.intro .words { position: absolute; left: 0; right: 0; bottom: max(3.6%, 16px); z-index: 2; text-align: center; color: #4e443c;
+  opacity: 0; transition: opacity .6s .5s; }
+.intro.ready .words { opacity: 1; }
+.intro .words .k { font: 600 10.5px/1.9 var(--serif); letter-spacing: .3em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(255,255,255,.75); }
+.intro .words .u { font: italic 500 19px var(--serif); margin-top: 2px; color: #5e5246; text-shadow: 0 1px 0 rgba(255,255,255,.75); }
+.intro .words .n { font: 40px/1.15 var(--script); color: #3f3228; text-shadow: 0 1px 0 rgba(255,255,255,.85), 0 -1px 0 rgba(60,40,20,.12); }
+.intro .words .n span { color: #b38b3f; font-size: .55em; }
+.intro .words .d { font: 600 9.5px var(--serif); letter-spacing: .3em; text-transform: uppercase; color: #7a6c5e; margin-top: 2px; }
 /* opening */
-.intro.open .seal { animation: sealPush .18s ease forwards; }
-@keyframes sealPush { to { transform: translate(-50%, -50%) scale(.93); } }
-.intro.open .flap { animation: lift .82s .14s cubic-bezier(.5,0,.2,1) forwards; }
-@keyframes lift { to { transform: rotateX(165deg); } }
-.intro.open .cast { transition: opacity .35s .1s; opacity: 0; }
-.intro.open .hint, .intro.open .words { animation: introAway .3s forwards; }
-@keyframes introAway { to { opacity: 0; transform: translateY(10px); } }
-.intro.open .env { animation: envOut .55s .74s cubic-bezier(.6,0,.3,1) forwards; }
-@keyframes envOut { to { transform: translateY(12%) scale(1.03); opacity: 0; } }
-.intro.open { animation: bgOut .45s .88s ease forwards; }
+.intro.open .ripple, .intro.open .cue { animation: none; opacity: 0; transition: opacity .2s; }
+.intro.open .seal img { animation: sealPush .16s ease forwards; }
+@keyframes sealPush { to { transform: scale(.92); } }
+.intro.open .flap { animation: lift .85s .12s cubic-bezier(.5,0,.2,1) forwards; }
+@keyframes lift { to { transform: rotateX(168deg); } }
+.intro.open .words { transition: opacity .3s; opacity: 0; }
+.intro.open .stage { animation: stageOut .55s .78s cubic-bezier(.6,0,.3,1) forwards; }
+@keyframes stageOut { to { transform: translate(-50%, -44%) scale(1.04); opacity: 0; } }
+.intro.open, .intro.open .env { background: transparent; box-shadow: none; transition: background .5s .7s; }
+.intro.open { animation: bgOut .4s 1s ease forwards; }
 @keyframes bgOut { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .intro.open { animation: bgOut .25s forwards; } }
 
 /* hold the hero's entrance until the intro has played */
 body.intro-on .enter, body.intro-on .hero2 > .ph-img { animation-play-state: paused; }
 body.intro-on { overflow: hidden; }
 
-.intro.open { background: transparent; transition: background .2s; }
