@@ -598,3 +598,53 @@ canvas.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 .hero2 > .ph-img::after { background: linear-gradient(180deg,
   rgba(253,249,252,0) 0%, rgba(253,249,252,0) 26%, rgba(253,249,252,.55) 40%,
   rgba(253,249,252,.84) 54%, rgba(253,249,252,.9) 78%, var(--paper) 100%); }
+
+/* ===================== intro: envelope + wax seal ===================== */
+.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 40%, #fffafd 0%, #f3e6f6 55%, #e6d3ef 100%); cursor: pointer;
+  animation: introOut .45s 2.15s cubic-bezier(.4,0,.2,1) forwards; }
+.intro.skip { animation: introOut .3s 0s forwards; }
+@keyframes introOut { to { opacity: 0; visibility: hidden; } }
+.intro .glow { position: absolute; width: 140vmax; height: 140vmax; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent, rgba(197,162,90,.16), transparent 30%, rgba(205,180,230,.25), transparent 60%);
+  animation: spin 6s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.intro .spark { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #e3c98f; box-shadow: 0 0 10px #e3c98f;
+  opacity: 0; animation: twinkle 1.6s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
+
+.env { position: relative; width: min(80vw, 360px); aspect-ratio: 1.45; perspective: 900px;
+  animation: envIn .5s cubic-bezier(.2,.9,.3,1.2) both, envZoom .55s 1.7s cubic-bezier(.6,0,.4,1) forwards; }
+@keyframes envIn { from { opacity: 0; transform: translateY(30px) scale(.85) rotate(-4deg); } }
+@keyframes envZoom { to { transform: translateY(18%) scale(2.6); opacity: 0; } }
+.env > * { position: absolute; border-radius: 6px; }
+.env .back { inset: 0; background: linear-gradient(160deg, #6d3a9e, #4a2272); box-shadow: 0 30px 70px rgba(59,33,82,.35); }
+.env .card { left: 6%; right: 6%; top: 7%; bottom: 7%; z-index: 2; background: #fffdfe; border-radius: 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  box-shadow: 0 10px 30px rgba(59,33,82,.25); animation: cardUp .6s 1.05s cubic-bezier(.2,.8,.2,1) forwards; }
+.env .card::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(197,162,90,.6); border-radius: 2px; }
+@keyframes cardUp { to { transform: translateY(-58%); } }
+.env .card .k { font: 600 8.5px var(--serif); letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+.env .card .n { font: 34px/1.05 var(--script); color: var(--olive-deep); margin: 4px 0; }
+.env .card .n span { color: var(--gold); font-size: .55em; }
+.env .card .d { font: 500 13px var(--serif); letter-spacing: .3em; color: var(--soft); }
+.env .front { inset: 0; z-index: 3; background: linear-gradient(200deg, #7d48b0, #55277f);
+  clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%); }
+.env .front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.12), transparent 60%); }
+.env .flap { left: 0; right: 0; top: 0; height: 62%; z-index: 4; transform-origin: 50% 0;
+  background: linear-gradient(180deg, #8a55bd, #62308f); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  animation: flap .45s .72s cubic-bezier(.5,0,.3,1) forwards; }
+@keyframes flap { 0% { transform: rotateX(0); z-index: 4; } 49% { z-index: 4; } 50% { z-index: 1; } 100% { transform: rotateX(180deg); z-index: 1; filter: brightness(.85); } }
+.env .seal { left: 50%; top: 62%; width: 62px; height: 62px; margin: -31px 0 0 -31px; z-index: 5; border-radius: 50%;
+  display: grid; place-items: center; font: 22px/1 var(--script); color: #fff6df;
+  background: radial-gradient(circle at 35% 30%, #e9cf91, #c5a25a 55%, #9b7a36);
+  box-shadow: 0 4px 12px rgba(59,33,82,.4), inset 0 0 0 4px rgba(255,255,255,.12), inset 0 -3px 6px rgba(0,0,0,.2);
+  animation: sealPop .35s .15s cubic-bezier(.2,1.6,.4,1) both, sealBreak .3s .55s ease-in forwards; }
+@keyframes sealPop { from { transform: scale(0) rotate(-40deg); } }
+@keyframes sealBreak { to { transform: scale(1.35) rotate(12deg); opacity: 0; filter: blur(2px); } }
+.intro .tap { position: absolute; bottom: 34px; font: 600 9.5px var(--serif); letter-spacing: .32em; text-transform: uppercase; color: var(--faint); }
+
+/* hold the hero's entrance until the intro has played */
+body.intro-on .enter, body.intro-on .hero2 > .ph-img { animation-play-state: paused; }
+body.intro-on { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }

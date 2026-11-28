@@ -517,6 +517,30 @@
     tick();
   }
 
+  /* ---------- opening animation (home page, once per visit) ---------- */
+  function playIntro() {
+    let seen = false;
+    try { seen = sessionStorage.getItem("introSeen") === "1"; sessionStorage.setItem("introSeen", "1"); } catch (e) {}
+    if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = document.createElement("div");
+    el.className = "intro";
+    el.setAttribute("aria-hidden", "true");
+    const sparks = Array.from({ length: 14 }, (_, i) =>
+      `<i class="spark" style="left:${8 + ((i * 53) % 84)}%;top:${10 + ((i * 37) % 80)}%;animation-delay:${(i % 7) * 0.2}s"></i>`).join("");
+    el.innerHTML = `<div class="glow"></div>${sparks}
+      <div class="env"><div class="back"></div>
+        <div class="card"><div class="k">The wedding of</div><div class="n">${esc(W.couple.partner1)} <span>&amp;</span> ${esc(W.couple.partner2)}</div><div class="d">${esc(W.dateShort)}</div></div>
+        <div class="front"></div><div class="flap"></div><div class="seal">${esc(W.couple.monogram.replace(/\s+/g, ""))}</div></div>
+      <div class="tap">Tap to skip</div>`;
+    document.body.append(el);
+    document.body.classList.add("intro-on");
+    const finish = () => { document.body.classList.remove("intro-on"); setTimeout(() => el.remove(), 400); };
+    el.addEventListener("click", () => { el.classList.add("skip"); finish(); }, { once: true });
+    el.addEventListener("animationend", (e) => { if (e.target === el) finish(); });
+    setTimeout(finish, 2400);
+  }
+  if (page === "home") playIntro();
+
   if (pages[page]) pages[page]();
 
   /* Mark photos that haven't been added yet */
