@@ -75,6 +75,10 @@
   const venue = (v) => v.venue
     ? `<p class="caps venue-name">${esc(v.venue)}</p><p class="addr">${esc(v.address)}${v.dressCode ? `<br>Dress code · ${esc(v.dressCode)}` : ""}</p>`
     : `<p class="caps venue-name">Venue details</p><p class="addr" style="font-style:italic">To be announced soon</p>`;
+  const dirUrl = (v) => v.mapQuery ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(v.mapQuery) : (v.mapUrl || "");
+  const mapBlock = (v) => v.mapQuery ? `<div class="map reveal"><iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map to ${esc(v.venue)}"
+      src="https://www.google.com/maps?q=${encodeURIComponent(v.mapQuery)}&z=15&output=embed"></iframe></div>` : "";
+  const dirBtn = (v, cls = "btn") => dirUrl(v) ? `<a class="${cls}" href="${esc(dirUrl(v))}" target="_blank" rel="noopener">${icon("pin", "")}Get directions</a>` : "";
   const S8 = W.seating || {};
   const closesAt = S8.closes ? new Date(S8.closes) : null;
   const fmtDate = (d) => d ? d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
@@ -221,10 +225,10 @@
         <div class="duo-cards reveal">
           <div class="mini">${icon("church", "")}<h3>Ceremony</h3><div class="t">${esc(c.time || "Time to follow")}</div>
             <div class="v">${esc(c.venue || "Venue to be announced")}</div><div class="a">${esc(c.address || "Details coming soon")}</div>
-            <a class="btn" href="program.html">Program</a></div>
+            <a class="btn" href="program.html">Program</a>${dirUrl(c) ? `<a class="dir" href="${esc(dirUrl(c))}" target="_blank" rel="noopener">${icon("pin", "")}Directions</a>` : ""}</div>
           <div class="mini">${icon("glasses", "")}<h3>Reception</h3><div class="t">${esc(r.time || "Time to follow")}</div>
             <div class="v">${esc(r.venue)}</div><div class="a">${esc(r.address)}</div>
-            <a class="btn" href="reception.html">Details</a></div>
+            <a class="btn" href="reception.html">Details</a>${dirUrl(r) ? `<a class="dir" href="${esc(dirUrl(r))}" target="_blank" rel="noopener">${icon("pin", "")}Directions</a>` : ""}</div>
         </div>
         <div class="day-head reveal">
           <div class="row">${sprig("flip")}<span class="caps">The day at a glance</span>${sprig()}</div>
@@ -303,8 +307,9 @@
         <section class="section reveal">
           ${timeRule(c.time)}
           ${venue(c)}
-          ${c.mapUrl ? `<a class="btn ghost" href="${esc(c.mapUrl)}" target="_blank" rel="noopener">Directions</a>` : ""}
+          ${dirBtn(c)}
         </section>
+        ${mapBlock(c)}
         ${knot()}
         <div class="reveal">${timeline(c.program, false)}</div>
         <div class="section reveal" style="padding-bottom:18px"><a class="btn" href="reception.html">Reception</a></div>
@@ -318,8 +323,9 @@
         <section class="section reveal">
           ${timeRule(r.time)}
           ${venue(r)}
-          ${r.mapUrl ? `<a class="btn ghost" href="${esc(r.mapUrl)}" target="_blank" rel="noopener">Directions</a>` : ""}
+          ${dirBtn(r)}
         </section>
+        ${mapBlock(r)}
         ${knot()}
         <div class="reveal">${timeline(r.program, false)}</div>
         ${r.menu && r.menu.length ? `

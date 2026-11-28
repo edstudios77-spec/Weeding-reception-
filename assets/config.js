@@ -50,9 +50,9 @@ window.WEDDING = {
 
   /* ---------------- Ceremony ---------------- */
   ceremony: {
-    venue: "",                       // e.g. "Christ the King Church"
-    address: "",
-    mapUrl: "",
+    venue: "Christian Service Church",
+    address: "East Legon, Accra",
+    mapQuery: "Christian Service Church, East Legon, Accra, Ghana",   // used for the map and "Get directions"
     time: "",
     dressCode: "",
     program: [
@@ -74,7 +74,7 @@ window.WEDDING = {
   reception: {
     venue: "11 Oleander Street",
     address: "East Legon, Accra",
-    mapUrl: "https://www.google.com/maps/search/?api=1&query=11+Oleander+Street+East+Legon+Accra",
+    mapQuery: "11 Oleander Street, East Legon, Accra, Ghana",
     time: "",
     program: [
       { time: "", title: "Guests are seated",     detail: "Find your table on the seating page" },
