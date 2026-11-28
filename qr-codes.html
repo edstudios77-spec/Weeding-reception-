@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>QR Codes</title>
+<title>QR Codes · Bernice & Victor</title>
+<meta name="description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Program, seating, RSVP and photo sharing.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bernice &amp; Victor">
+<meta property="og:title" content="Bernice &amp; Victor are getting married · 1 May 2027">
+<meta property="og:description" content="Bernice & Victor are getting married on Saturday, 1 May 2027 in East Legon, Accra. Program, seating, RSVP and photo sharing.">
+<meta property="og:url" content="https://bernice-and-victor.vercel.app/qr-codes.html">
+<meta property="og:image" content="https://bernice-and-victor.vercel.app/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://bernice-and-victor.vercel.app/assets/og.jpg">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital@0;1&family=Pinyon+Script&display=swap" rel="stylesheet">
@@ -12,8 +24,8 @@
 <style>
   .shell.wide { max-width: 980px; }
   .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; padding: 0 24px 30px; }
-  .qr-card { position: relative; text-align: center; padding: 30px 22px 24px; background: var(--noise), #f7f3ec; border: 1px solid #e3dbcd; break-inside: avoid; page-break-inside: avoid; }
-  .qr-card::after { content: ""; position: absolute; inset: 7px; border: 1px solid #ebe4d7; pointer-events: none; }
+  .qr-card { position: relative; text-align: center; padding: 30px 22px 24px; background: var(--noise), #ffffff; border: 1px solid #e3e5e7; break-inside: avoid; page-break-inside: avoid; }
+  .qr-card::after { content: ""; position: absolute; inset: 7px; border: 1px solid #eceef0; pointer-events: none; }
   .qr-card .caps { font-size: 10px; color: var(--faint); }
   .qr-card .mono { font-size: 30px; line-height: 1.1; margin: 2px 0 6px; }
   .qr-card .num { font-variant-numeric: lining-nums; font-family: var(--serif); font-size: 78px; line-height: .95; }
@@ -27,15 +39,16 @@
   @media print {
     body { background: #fff; } body::before { display: none; }
     .shell { box-shadow: none; margin: 0; max-width: none; background: #fff; }
-    .no-print, .dl, .url { display: none !important; }
+    .no-print, .dl, .url, .topbtn, .menu, .sub-hero { display: none !important; }
     .qr-grid { grid-template-columns: 1fr 1fr; gap: 14px; padding: 0; }
     h2.sec.pagebreak { break-before: page; }
   }
 </style>
 </head>
-<body data-page="qr">
+<body data-page="qr" data-nomenu="1">
 <div class="shell wide">
   <main id="content">
+    <a class="topbtn left" href="admin.html" aria-label="Back to admin" style="position:absolute">‹</a>
     <div class="page-head">
       <h1 class="italic-title">QR Codes</h1>
       <p class="soft" style="font-size:15px">Print these for the church, the reception entrance and every table.</p>
@@ -67,8 +80,8 @@
     const n = qr.getModuleCount(), m = 2, s = 16;
     canvas.width = canvas.height = (n + m * 2) * s;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#f7f3ec"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#3a3832";
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#2b2d30";
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect((c + m) * s, (r + m) * s, s, s);
   }
 
@@ -80,7 +93,7 @@
         ? '<div class="caps">Table</div><div class="num">' + esc(o.num) + '</div>' + (o.title ? '<div class="ttl">' + esc(o.title) + '</div>' : '<div style="height:14px"></div>')
         : '<div class="script mono">' + esc(W.couple.monogram) + '</div><div class="caps">' + esc(o.kicker) + '</div><div class="ttl">' + esc(o.title) + '</div>')
       + '<canvas></canvas>'
-      + (o.who ? '<p class="who">' + o.who.map(esc).join(" · ") + '</p>' : '<p class="scan">Scan with your phone camera</p>')
+      + (o.who ? '<p class="who">' + o.who.map(esc).join(" · ") + '</p>' : '<p class="scan">' + (o.num != null ? 'Scan to share your photos & see the program' : 'Scan with your phone camera') + '</p>')
       + '<div style="margin-top:12px">' + sprig() + '</div>'
       + '<button class="btn ghost dl" type="button">Download QR</button><div class="url">' + esc(url) + '</div>';
     const cv = el.querySelector("canvas");
@@ -100,11 +113,12 @@
     card(p, { kicker: "Share the love", title: "Upload your photos", path: "photos.html", file: "qr-photos" });
     const by = {};
     W.guests.forEach((g) => (by[g.table] = by[g.table] || []).push(g.name));
+    for (let i = 1; i <= (W.tableCount || 0); i++) by[i] = by[i] || [];
     Object.keys(by).map(Number).sort((a, b) => a - b).forEach((n) =>
-      card(t, { num: n, title: (W.tableNames || {})[n], who: by[n], path: "tables.html?table=" + n, file: "qr-table-" + n }));
+      card(t, { num: n, title: (W.tableNames || {})[n], who: by[n].length ? by[n] : null, path: "tables.html?table=" + n, file: "qr-table-" + n }));
   }
   base.addEventListener("change", render);
-  render();
+  window.WEDDING_UTIL.requireAdmin().then((ok) => { if (ok) render(); else if (!location.protocol.startsWith("http")) render(); });
 })();
 </script>
 </body>

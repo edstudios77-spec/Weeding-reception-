@@ -1,4 +1,6 @@
-# Wedding Website
+# Bernice & Victor · Wedding Website
+
+Live at **https://bernice-and-victor.vercel.app**. Every push to this branch redeploys automatically.
 
 One website for the whole day:
 
@@ -10,8 +12,10 @@ One website for the whole day:
 | `tables.html` | Search their name to find their table. Table QR codes open `tables.html?table=N`, which shows who sits there |
 | `rsvp.html` | Your Google Form for RSVPs, shown inside the site |
 | `photos.html` | Take or upload photos straight from their phone |
-| `gallery.html` | **For you only.** Private album, locked with a passcode |
-| `qr-codes.html` | **For you only.** Printable QR codes for every page, plus one card per table |
+| `story.html` | How the couple met and their journey (chapters in `assets/config.js`) |
+| `admin.html` | **For the couple only.** Passcode login, then links to QR printing, the photo album and RSVP responses |
+| `gallery.html` | **Admin only.** Every photo guests shared |
+| `qr-codes.html` | **Admin only.** Printable QR signs for every page, plus one card per table (`tableCount`) |
 
 ## 1. Add your details and photos
 

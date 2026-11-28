@@ -49,9 +49,22 @@
   const sprig = (cls = "") => `<span class="sprig ${cls}" aria-hidden="true">${ICONS.sprig}</span>`;
   const knot = () => `<div class="knot" aria-hidden="true">${ICONS.knot}</div>`;
 
+  Object.assign(ICONS, {
+    dots: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>`,
+    close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+    heart: S(`<path d="M24 39S8.5 29.6 8.5 19.2A8 8 0 0 1 24 15.6a8 8 0 0 1 15.5 3.6C39.5 29.6 24 39 24 39z"/><path d="M17 19.5a3.6 3.6 0 0 1 3.4-2.8" opacity=".55"/>`),
+    qr: S(`<rect x="9" y="9" width="11" height="11" rx="1"/><rect x="28" y="9" width="11" height="11" rx="1"/><rect x="9" y="28" width="11" height="11" rx="1"/>
+      <path d="M13 13h3v3h-3zM32 13h3v3h-3zM13 32h3v3h-3z"/><path d="M28 28h4v4M36 28h3M28 36v3h4M35 33v6h4v-4"/>`),
+    album: S(`<rect x="8" y="12" width="26" height="26" rx="1.5"/><path d="M14 8h26v26" opacity=".6"/><path d="M8 32l7.5-7.5 5.5 5.5 4.5-4.5L34 34"/><circle cx="26" cy="19.5" r="2.4"/>`),
+    sheet: S(`<path d="M13 6.5h16l7 7V41.5H13z"/><path d="M29 6.5v7h7"/><path d="M18 22h13M18 27.5h13M18 33h9" opacity=".7"/>`)
+  });
+
   /* ---------- helpers ---------- */
-  document.documentElement.style.setProperty("--hero-url", `url("${W.images.hero}")`);
-  const photo = (src, cls, inner = "") => `<div class="photo ${cls}" style='--img:url("${esc(src)}")' data-src="${esc(src)}">${inner}</div>`;
+  const abs = (u) => new URL(u, location.href).href; // CSS variables resolve paths from the stylesheet, so use full URLs
+  const img = (k) => { const v = W.images[k] || W.images.hero; return typeof v === "string" ? { src: v, pos: "50% 40%" } : v; };
+  document.documentElement.style.setProperty("--hero-url", `url("${abs(img("hero").src)}")`);
+  const photo = (k, cls, inner = "") => { const i = img(k);
+    return `<div class="photo ${cls}" style='--img:url("${esc(abs(i.src))}");background-position:${esc(i.pos || "50% 40%")}' data-src="${esc(i.src)}">${inner}</div>`; };
   const names = () => `${esc(W.couple.partner1)}<span class="amp">&amp;</span>${esc(W.couple.partner2)}`;
   const tableName = (n) => (W.tableNames && W.tableNames[n]) || "";
   const byTable = () => {
@@ -61,18 +74,44 @@
   };
   const timeline = (items, withIcons) => `<ol class="timeline">${items.map((i) => `
       <li>${withIcons ? icon(i.icon || "church", "") : ""}
-        <div style="${withIcons ? "" : "grid-column:2 / 4"}"><div class="t">${esc(i.time)}</div><div class="what">${esc(i.title)}</div>${i.detail ? `<div class="detail">${esc(i.detail)}</div>` : ""}</div></li>`).join("")}</ol>`;
+        <div style="${withIcons ? "" : "grid-column:2 / 4"}">${i.time ? `<div class="t">${esc(i.time)}</div>` : ""}<div class="what">${esc(i.title)}</div>${i.detail ? `<div class="detail">${esc(i.detail)}</div>` : ""}</div></li>`).join("")}</ol>`;
+  const timeRule = (t) => (t ? `<div class="time-rule">${esc(t)}</div>` : `<div class="time-rule">${esc(W.dateShort)}</div>`);
+  const venue = (v) => v.venue
+    ? `<p class="caps venue-name">${esc(v.venue)}</p><p class="addr">${esc(v.address)}${v.dressCode ? `<br>Dress code · ${esc(v.dressCode)}` : ""}</p>`
+    : `<p class="caps venue-name">Venue details</p><p class="addr" style="font-style:italic">To be announced soon</p>`;
 
   const shell = $(".shell");
   const content = $("#content");
 
+  /* ---------- menu (all pages) ---------- */
+  const MENU = [["index.html", "Home"], ["story.html", "Our Story"], ["program.html", "Ceremony"], ["reception.html", "Reception"],
+    ["tables.html", "Find Your Table"], ["rsvp.html", "RSVP"], ["photos.html", "Share Photos"]];
+  const here = location.pathname.split("/").pop() || "index.html";
+  if (!document.body.dataset.nomenu) {
+    const menu = document.createElement("div");
+    menu.className = "menu"; menu.id = "menu";
+    menu.innerHTML = `
+      <button class="topbtn close" type="button" aria-label="Close menu">${ICONS.close}</button>
+      <div class="script mono">${esc(W.couple.monogram)}</div>
+      ${sprig()}
+      <nav>${MENU.map(([h, l], i) => `<a href="${h}" class="${h === here ? "here" : ""}" style="transition-delay:${60 + i * 40}ms">${l}</a>`).join("")}</nav>
+      <div class="caps faint" style="font-size:10px">${esc(W.dateShort)} · ${esc(W.city)}</div>`;
+    document.body.append(menu);
+    const btn = document.createElement("button");
+    btn.className = "topbtn right"; btn.type = "button"; btn.setAttribute("aria-label", "Menu"); btn.innerHTML = ICONS.dots;
+    shell.prepend(btn);
+    btn.onclick = () => menu.classList.add("open");
+    $(".close", menu).onclick = () => menu.classList.remove("open");
+    document.addEventListener("keydown", (e) => e.key === "Escape" && menu.classList.remove("open"));
+  }
+
   /* Sub pages get a photo header with a back button */
-  function subHeader(title, iconName) {
+  function subHeader(title, iconName, photoKey = "story1") {
     const head = document.createElement("div");
     head.innerHTML = `
       <a class="topbtn left" href="index.html" aria-label="Back to home">${ICONS.back}</a>
-      ${photo(W.images.story1 || W.images.hero, "sub-hero tear-b", `<div class="inner"><div class="script names">${names()}</div><div class="caps">${esc(W.dateShort)}</div></div>`)}
-      <div class="page-head reveal">${iconName ? icon(iconName, "ico-lg") : ""}<h1 class="italic-title">${esc(title)}</h1>${sprig()}</div>`;
+      ${photo(photoKey, "sub-hero tear-b", `<div class="inner"><div class="script names">${names()}</div><div class="caps">${esc(W.dateShort)}</div></div>`)}
+      ${title != null ? `<div class="page-head reveal">${iconName ? icon(iconName, "ico-lg") : ""}<h1 class="italic-title">${esc(title)}</h1>${sprig()}</div>` : ""}`;
     shell.prepend(...head.childNodes);
   }
 
@@ -83,7 +122,7 @@
     home() {
       const c = W.ceremony, r = W.reception;
       content.innerHTML = `
-        ${photo(W.images.hero, "hero tear-b", `
+        ${photo("hero", "hero tear-b", `
           <div class="caps">We're getting married</div>
           <div class="script names">${names()}</div>
           <div class="when">${esc(W.dateShort)}</div>
@@ -96,11 +135,18 @@
         ${knot()}
 
         <section class="section reveal">
+          ${icon("heart", "ico-lg")}
+          <h2 class="italic-title">Our Story</h2>
+          <p class="quote" style="font-size:19px;margin-bottom:18px">${esc(W.story.intro)}</p>
+          <a class="btn" href="story.html">Read our story</a>
+        </section>
+        ${knot()}
+
+        <section class="section reveal">
           ${icon("church", "ico-lg")}
           <h2 class="italic-title">Ceremony</h2>
-          <div class="time-rule">${esc(c.time)}</div>
-          <p class="caps venue-name">${esc(c.venue)}</p>
-          <p class="addr">${esc(c.address)}</p>
+          ${timeRule(c.time)}
+          ${venue(c)}
           <a class="btn" href="program.html">View program</a>
         </section>
         ${knot()}
@@ -108,14 +154,13 @@
         <section class="section reveal">
           ${icon("glasses", "ico-lg")}
           <h2 class="italic-title">Reception</h2>
-          <div class="time-rule">${esc(r.time)}</div>
-          <p class="caps venue-name">${esc(r.venue)}</p>
-          <p class="addr">${esc(r.address)}</p>
+          ${timeRule(r.time)}
+          ${venue(r)}
           <a class="btn" href="reception.html">View details</a>
         </section>
 
         <div style="height:40px"></div>
-        ${photo(W.images.story1, "story tear-tb", `<span class="tear-top"></span>`)}
+        ${photo("story1", "story tear-tb", `<span class="tear-top"></span>`)}
 
         <div class="day-head reveal">
           <div class="script mono">${esc(W.couple.monogram)}</div>
@@ -125,13 +170,13 @@
 
         <section class="section reveal">
           ${icon("seat", "ico-lg")}
-          <h2 class="italic-title">Find your seat</h2>
-          <p class="soft" style="font-size:15px;margin-bottom:18px">Type your name to see your table.</p>
+          <h2 class="italic-title">Find your table</h2>
+          <p class="soft" style="font-size:15px;margin-bottom:18px">Type your name to see where you're seated.</p>
           <a class="btn" href="tables.html">Seating chart</a>
         </section>
 
         <div style="height:46px"></div>
-        ${photo(W.images.story2, "story tear-tb to-mist", `<span class="tear-top"></span>`)}
+        ${photo("story2", "story tear-tb to-mist", `<span class="tear-top"></span>`)}
 
         <section class="mist tear-b">
           <div class="reveal">
@@ -157,14 +202,39 @@
       startCountdown();
     },
 
+    story() {
+      const s = W.story;
+      const chapters = s.chapters.filter((c) => c.text && c.text.trim());
+      subHeader("Our Story", "heart", "story1");
+      const chapter = (c) => `<section class="chapter reveal">${c.when ? `<div class="when">${esc(c.when)}</div>` : ""}<h2 class="italic-title">${esc(c.title)}</h2>${sprig()}${c.text.split(/\n\n+/).map((p) => `<p class="body">${esc(p)}</p>`).join("")}</section>`;
+      const half = Math.ceil(chapters.length / 2);
+      content.innerHTML = `
+        <section class="section reveal"><p class="quote">“${esc(s.intro)}”</p></section>
+        ${knot()}
+        ${chapters.slice(0, half).map(chapter).join(knot())}
+        ${chapters.length ? `<div style="height:28px"></div>` : ""}
+        <div class="duo reveal">${photo("hero", "")}${photo("story2", "")}</div>
+        <div style="height:30px"></div>
+        ${chapters.slice(half).map(chapter).join(knot())}
+        ${chapters.length > half ? knot() : ""}
+        <section class="chapter reveal">
+          <div class="when">${esc(W.dateLong)}</div>
+          <h2 class="italic-title">Forever begins</h2>
+          ${sprig()}
+          <p class="body">And now we can't wait to celebrate the start of our forever with the people we love most.</p>
+          <p class="full-names" style="margin-top:22px">${esc(W.couple.fullName1)}<br>&amp;<br>${esc(W.couple.fullName2)}</p>
+        </section>
+        <div class="section btn-stack reveal" style="padding:18px 0 26px"><a class="btn" href="rsvp.html">RSVP</a></div>
+        ${foot()}`;
+    },
+
     program() {
       const c = W.ceremony;
-      subHeader("Order of Service", "church");
+      subHeader("Order of Service", "church", "hero");
       content.innerHTML = `
         <section class="section reveal">
-          <div class="time-rule">${esc(c.time)}</div>
-          <p class="caps venue-name">${esc(c.venue)}</p>
-          <p class="addr">${esc(c.address)}${c.dressCode ? `<br>Dress code · ${esc(c.dressCode)}` : ""}</p>
+          ${timeRule(c.time)}
+          ${venue(c)}
           ${c.mapUrl ? `<a class="btn ghost" href="${esc(c.mapUrl)}" target="_blank" rel="noopener">Directions</a>` : ""}
         </section>
         ${knot()}
@@ -175,12 +245,11 @@
 
     reception() {
       const r = W.reception;
-      subHeader("Reception", "glasses");
+      subHeader("Reception", "glasses", "story2");
       content.innerHTML = `
         <section class="section reveal">
-          <div class="time-rule">${esc(r.time)}</div>
-          <p class="caps venue-name">${esc(r.venue)}</p>
-          <p class="addr">${esc(r.address)}</p>
+          ${timeRule(r.time)}
+          ${venue(r)}
           ${r.mapUrl ? `<a class="btn ghost" href="${esc(r.mapUrl)}" target="_blank" rel="noopener">Directions</a>` : ""}
         </section>
         ${knot()}
@@ -192,7 +261,7 @@
             ${r.menu.map((m) => `<div class="menu-item">${esc(m)}</div>`).join("")}
           </section>${knot()}` : ""}
         <div class="section btn-stack reveal" style="padding-bottom:22px">
-          <a class="btn" href="tables.html">Find your seat</a>
+          <a class="btn" href="tables.html">Find your table</a>
           <a class="btn ghost" href="photos.html">Share photos</a>
         </div>
         ${foot()}`;
@@ -203,16 +272,17 @@
       const nums = Object.keys(t).map(Number).sort((a, b) => a - b);
       const q = new URLSearchParams(location.search).get("table");
 
-      if (q && t[q]) {
-        subHeader("", null);
-        $(".page-head").remove();
+      if (q && /^\d+$/.test(q)) {
+        const who = t[q] || [];
+        subHeader(null, null, "story1");
         content.innerHTML = `
           <section class="section reveal" style="padding-top:18px">
-            <p class="caps faint" style="font-size:11px">Table</p>
+            <p class="caps faint" style="font-size:11px">Welcome to table</p>
             <div class="big-num">${esc(q)}</div>
             ${tableName(q) ? `<p class="italic-title" style="font-size:24px">${esc(tableName(q))}</p>` : ""}
             ${sprig()}
-            <ul class="guest-list">${t[q].map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+            ${who.length ? `<ul class="guest-list">${who.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`
+              : `<p class="quote" style="font-size:19px;margin:18px auto 28px">We're so glad you're here. Enjoy the celebration!</p>`}
             <div class="btn-stack">
               <a class="btn" href="photos.html">Share your photos</a>
               <a class="btn ghost" href="reception.html">Reception program</a>
@@ -223,7 +293,15 @@
         return;
       }
 
-      subHeader("Find your seat", "seat");
+      subHeader("Find your table", "seat", "story1");
+      if (!W.guests.length) {
+        content.innerHTML = `
+          <section class="section reveal">
+            <p class="quote" style="font-size:20px">The seating chart will be shared here closer to the day.</p>
+            <p class="soft" style="font-size:15px;margin-top:14px">On the day, scan the card on your table or ask an usher.</p>
+          </section>${knot()}${foot()}`;
+        return;
+      }
       content.innerHTML = `
         <section class="section reveal">
           <div class="field"><label for="q">Your name</label><input id="q" type="search" placeholder="Start typing…" autocomplete="off"></div>
@@ -253,7 +331,7 @@
 
     rsvp() {
       const url = W.rsvp.googleFormUrl;
-      subHeader("Kindly reply", "envelope");
+      subHeader("Kindly reply", "envelope", "story2");
       const canEmbed = /docs\.google\.com\/forms/.test(url);
       const embed = url.replace(/[?#].*$/, "") + "?embedded=true";
       content.innerHTML = `
@@ -266,8 +344,9 @@
         ${foot()}`;
     },
 
-    photos() { subHeader("Share the love", "camera"); },
-    gallery() { subHeader("Our album", "camera"); }
+    photos() { subHeader("Share the love", "camera", "story2"); },
+    gallery() { subHeader("Our album", "album", "hero"); },
+    admin() { subHeader(null, null, "hero"); }
   };
 
   /* ---------- countdown ---------- */
@@ -275,11 +354,10 @@
     const target = new Date(W.dateTime).getTime();
     const el = $("#countdown");
     if (!el || isNaN(target)) return;
-    const pad = (n) => String(n);
     const tick = () => {
-      let d = Math.max(0, target - Date.now());
+      const d = Math.max(0, target - Date.now());
       const v = { d: Math.floor(d / 864e5), h: Math.floor(d / 36e5) % 24, m: Math.floor(d / 6e4) % 60, s: Math.floor(d / 1e3) % 60 };
-      el.querySelectorAll("b").forEach((b) => (b.textContent = pad(v[b.dataset.k])));
+      el.querySelectorAll("b").forEach((b) => (b.textContent = v[b.dataset.k]));
       if (d === 0) { el.innerHTML = `<div style="grid-column:1/-1" class="italic-title">Just married</div>`; clearInterval(timer); }
     };
     const timer = setInterval(tick, 1000);
@@ -290,9 +368,9 @@
 
   /* Mark photos that haven't been added yet */
   document.querySelectorAll(".photo[data-src]").forEach((el) => {
-    const img = new Image();
-    img.onerror = () => el.insertAdjacentHTML("beforeend", '<span class="ph-note">Add photo</span>');
-    img.src = el.dataset.src;
+    const im = new Image();
+    im.onerror = () => el.insertAdjacentHTML("beforeend", '<span class="ph-note">Add photo</span>');
+    im.src = el.dataset.src;
   });
 
   /* Gentle fade-in while scrolling */
@@ -301,5 +379,14 @@
   }), { threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach((el) => (io ? io.observe(el) : el.classList.add("in")));
 
-  window.WEDDING_UTIL = { esc, $, icon, sprig, knot, ICONS };
+  /* Admin-only pages: send to the admin login if not signed in */
+  async function requireAdmin() {
+    try {
+      const r = await fetch("/api/photos?check=1", { credentials: "same-origin" });
+      if (r.status === 401) location.replace("admin.html?next=" + encodeURIComponent(here));
+      return r.ok;
+    } catch (e) { return false; }
+  }
+
+  window.WEDDING_UTIL = { esc, $, icon, sprig, knot, ICONS, photo, requireAdmin };
 })();

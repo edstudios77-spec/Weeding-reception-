@@ -12,6 +12,7 @@ export async function POST(request) {
 
 export async function GET(request) {
   if (!isLoggedIn(request)) return json({ error: "Locked" }, 401);
+  if (new URL(request.url).searchParams.has("check")) return json({ ok: true }, 200, { "cache-control": "no-store" });
   const all = [];
   let cursor;
   do {
