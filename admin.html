@@ -60,7 +60,7 @@
   const { $, icon, esc, api, fmtDate } = window.WEDDING_UTIL;
   const W = window.WEDDING;
   const next = new URLSearchParams(location.search).get("next");
-  const safeNext = next && /^[a-z-]+\.html$/.test(next) ? next : null;
+  const safeNext = next && /^[a-z-]+(\.html)?$/.test(next) ? next : null;
   const COLORS = ["#5d2e8c", "#f0b8c6", "#c5a25a", "#cdb4e6"];
   let data = null;
 

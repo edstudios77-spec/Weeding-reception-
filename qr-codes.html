@@ -106,18 +106,18 @@
     const p = $("#pages"), t = $("#tables");
     p.innerHTML = t.innerHTML = "";
     card(p, { kicker: "Welcome", title: "Our wedding story", path: "", file: "qr-website" });
-    card(p, { kicker: "Chapter I", title: "Our story", path: "story.html", file: "qr-story" });
-    card(p, { kicker: "The ceremony", title: "Order of service", path: "program.html", file: "qr-program" });
-    card(p, { kicker: "The reception", title: "Program & menu", path: "reception.html", file: "qr-reception" });
-    card(p, { kicker: "Seating", title: "Find your table", path: "tables.html", file: "qr-find-table" });
-    card(p, { kicker: "Kindly reply", title: "Reserve your seat", path: "rsvp.html", file: "qr-reserve" });
-    card(p, { kicker: "Share the love", title: "Upload your photos", path: "photos.html", file: "qr-photos" });
+    card(p, { kicker: "Chapter I", title: "Our story", path: "story", file: "qr-story" });
+    card(p, { kicker: "The ceremony", title: "Order of service", path: "ceremony", file: "qr-program" });
+    card(p, { kicker: "The reception", title: "Program & menu", path: "reception", file: "qr-reception" });
+    card(p, { kicker: "Seating", title: "Find your table", path: "table", file: "qr-find-table" });
+    card(p, { kicker: "Kindly reply", title: "Reserve your seat", path: "reserve", file: "qr-reserve" });
+    card(p, { kicker: "Share the love", title: "Upload your photos", path: "photos", file: "qr-photos" });
     const by = {};
     W.guests.forEach((g) => (by[g.table] = by[g.table] || []).push(g.name));
     if (seated) Object.entries(seated).forEach(([t, list]) => (by[t] = list.slice()));
     for (let i = 1; i <= ((W.seating || {}).tableCount || 0); i++) by[i] = by[i] || [];
     Object.keys(by).map(Number).sort((a, b) => a - b).forEach((n) =>
-      card(t, { num: n, title: (W.tableNames || {})[n], who: by[n].length ? by[n] : null, path: "tables.html?table=" + n, file: "qr-table-" + n }));
+      card(t, { num: n, title: (W.tableNames || {})[n], who: by[n].length ? by[n] : null, path: "table?table=" + n, file: "qr-table-" + n }));
   }
   base.addEventListener("change", render);
   let seated = null;

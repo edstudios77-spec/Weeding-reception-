@@ -109,7 +109,7 @@
       <button class="topbtn close" type="button" aria-label="Close menu">${ICONS.close}</button>
       <div class="script mono">${esc(W.couple.monogram)}</div>
       ${sprig()}
-      <nav>${MENU.map(([h, l], i) => `<a href="${h}" class="${h === here ? "here" : ""}" style="transition-delay:${60 + i * 40}ms">${l}</a>`).join("")}</nav>
+      <nav>${MENU.map(([h, l], i) => `<a href="${h}" class="${(h === "index.html" ? "home" : h.replace(".html", "")) === page ? "here" : ""}" style="transition-delay:${60 + i * 40}ms">${l}</a>`).join("")}</nav>
       <div class="caps faint" style="font-size:10px">${esc(W.dateShort)} · ${esc(W.city)}</div>`;
     document.body.append(menu);
     const btn = document.createElement("button");

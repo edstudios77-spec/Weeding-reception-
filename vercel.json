@@ -1,5 +1,22 @@
 {
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/reserve",
+      "destination": "/rsvp.html"
+    },
+    {
+      "source": "/ceremony",
+      "destination": "/program.html"
+    },
+    {
+      "source": "/table",
+      "destination": "/tables.html"
+    }
+  ],
   "functions": {
-    "api/*.js": { "includeFiles": "assets/config.js" }
+    "api/*.js": {
+      "includeFiles": "assets/config.js"
+    }
   }
 }
