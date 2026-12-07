@@ -21,7 +21,8 @@ export function seatingSettings() {
     tableCount: s.tableCount || 20,
     reserved: new Set((s.reservedTables || []).map(Number)),
     sides: s.sides || [],
-    maxGuests: s.maxGuests ?? 4,
+    maxGuests: s.maxGuests ?? 0,
+    autoAssign: !!s.autoAssign,
     tableNames: c.tableNames || {},
     fixed: (c.guests || []).filter((g) => g && g.name && g.table)
   };
@@ -119,8 +120,25 @@ export async function generate() {
 /* Seating if it exists; after reservations close it is created on first request. */
 export async function currentSeating() {
   let s = await loadSeating();
-  if (!s && isClosed()) s = await generate();
+  if (!s && isClosed() && seatingSettings().autoAssign) s = await generate();
   return s;
+}
+
+/* Give one guest a table (or 0 to take them off the plan). Creates the plan if needed. */
+export function setTable(seating, person, table, cfg = seatingSettings()) {
+  seating = seating || { generatedAt: new Date().toISOString(), seatsPerTable: cfg.seatsPerTable, tables: {}, index: [] };
+  const old = seating.index.find((x) => x.key === person.key);
+  if (old) {
+    seating.tables[old.table] = (seating.tables[old.table] || []).filter((n) => n !== old.name);
+    if (!seating.tables[old.table].length) delete seating.tables[old.table];
+    seating.index = seating.index.filter((x) => x.key !== person.key);
+  }
+  if (table > 0) {
+    (seating.tables[table] = seating.tables[table] || []).push(person.name);
+    seating.index.push({ key: person.key, name: person.name, table });
+  }
+  seating.generatedAt = new Date().toISOString();
+  return seating;
 }
 
 export function search(seating, query) {

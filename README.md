@@ -33,15 +33,15 @@ Portrait (tall) photos look best. Until they're added, a soft placeholder shows.
 
 ## 2. Seat reservations (built in)
 
-Guests open **Reserve your seat** (`rsvp.html`, also on the RSVP QR code) and add their name, side and anyone coming with them.
+Guests open **Reserve your seat** (`/reserve`) and add their own name, side and phone (one person per reservation).
 That is your attendance list, viewable and downloadable (CSV) on the admin page.
 
-- Reservations close at `seating.closes` in `assets/config.js`. Right after, every guest is given a table automatically:
-  parties sit together, guests are grouped by side, and `reservedTables` (the head table) are never auto-filled.
-- You can also press **Assign tables now** on the admin page at any time; anyone who reserves later is seated straight away
-  without moving anyone else. Tap a name in the table plan to move someone.
-- Guests search their name on **Find your table** (`tables.html`) and get their table number, table name and tablemates.
-- Each printed table card links to `tables.html?table=N`, which lists who sits there.
+- Reservations close at `seating.closes` in `assets/config.js`.
+- **You arrange the tables yourselves**: on the admin page, type a table number next to each guest (it saves instantly;
+  empty or 0 takes them off a table). "Show only guests without a table" helps you finish. Tap a name in the table plan to move someone.
+- Guests search their name on **Find your table** (`/table`). Until you give them a table they see "You're on the list".
+- Each printed table card links to `/table?table=N`, which lists who sits there.
+- The headcount line shown on the reservation page is `headcountNote` in `assets/config.js`.
 
 ## 3. Put it online (free, on Vercel)
 

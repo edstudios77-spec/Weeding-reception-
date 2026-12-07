@@ -42,8 +42,9 @@
       <div class="panel" id="seatPanel"></div>
       <div class="panel">
         <h3>Guest list</h3>
-        <p class="sub">Everyone who reserved a seat. Tap × to remove someone.</p>
+        <p class="sub">Type a table number next to each guest; it saves by itself. Leave it empty to take them off a table. Tap × to remove a reservation.</p>
         <div class="field" style="margin-bottom:4px"><input id="filter" type="search" placeholder="Search guests"></div>
+        <label class="chk"><input type="checkbox" id="onlyFree"> Show only guests without a table</label>
         <div class="glist" id="glist"></div>
         <div style="margin-top:12px"><a class="btn ghost" href="/api/seats?admin=csv">Download CSV</a></div>
       </div>
@@ -68,11 +69,10 @@
     data = await api("/api/seats?admin=1");
     const photos = await api("/api/photos").catch(() => ({ photos: [] }));
     const people = data.people, seating = data.seating;
-    const parties = new Set(people.map((p) => p.party)).size;
     const where = new Map((seating ? seating.index : []).map((x) => [x.key, x.table]));
     $("#stats").innerHTML = [
-      [people.length, "Guests reserved"], [parties, "Parties"],
-      [seating ? Object.keys(seating.tables).length : "–", "Tables in use"], [photos.photos.length, "Photos shared"]
+      [people.length, "Guests reserved"], [people.filter((p) => where.has(p.key)).length, "Seated"],
+      [seating ? Object.keys(seating.tables).length : 0, "Tables in use"], [photos.photos.length, "Photos shared"]
     ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
 
     const sides = (W.seating.sides || []).concat([""]);
@@ -80,39 +80,47 @@
     $("#sides").innerHTML = `<h3>Who's coming</h3><div class="bar">${counts.map((c, i) => c ? `<i style="width:${(c / Math.max(1, people.length)) * 100}%;background:${COLORS[i]}"></i>` : "").join("")}</div>
       <div class="legend">${sides.map((s, i) => counts[i] ? `<span><em style="background:${COLORS[i]}"></em>${esc(s || "Not specified")} · ${counts[i]}</span>` : "").join("") || "<span>No reservations yet</span>"}</div>`;
 
+    const seated = people.filter((p) => where.has(p.key)).length;
     $("#seatPanel").innerHTML = `<h3>Seating</h3>
-      <p class="sub">${data.closed ? "Reservations closed on " + esc(fmtDate(new Date(data.closes))) + "." : "Reservations are open until " + esc(fmtDate(new Date(data.closes))) + ". Tables are assigned automatically after that."}
-      ${seating ? " Tables were last assigned " + new Date(seating.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + "." : ""}</p>
-      <button class="btn" id="gen" type="button">${seating ? "Re-assign all tables" : "Assign tables now"}</button>
-      <p class="sub" style="margin:10px 0 0">${seating ? "Re-assigning may move guests who already know their table." : "You can assign early. Anyone who reserves afterwards is seated straight away."}</p>`;
-    $("#gen").onclick = async () => {
-      if (seating && !confirm("Re-assign every table? Guests may get a different table number.")) return;
-      $("#gen").disabled = true; $("#gen").textContent = "Assigning…";
-      const r = await api("/api/seats", { method: "POST", body: JSON.stringify({ action: "generate" }) });
-      window.WEDDING_UTIL.confetti(); await refresh();
-    };
+      <p class="sub">${data.closed ? "Reservations closed on " + esc(fmtDate(new Date(data.closes))) + "." : "Reservations are open until " + esc(fmtDate(new Date(data.closes))) + "."}
+      You arrange the tables yourselves: give each guest a table number in the guest list below. Guests see it straight away when they search their name.</p>
+      <div class="bar"><i style="width:${people.length ? (seated / people.length) * 100 : 0}%;background:#5d2e8c"></i></div>
+      <div class="legend"><span><em style="background:#5d2e8c"></em>${seated} seated</span><span><em style="background:#ebe4f0"></em>${people.length - seated} still need a table</span></div>`;
 
     const render = () => {
-      const f = $("#filter").value.trim().toLowerCase();
-      const list = people.filter((p) => !f || p.name.toLowerCase().includes(f));
-      $("#glist").innerHTML = list.map((p) => `<div class="grow"><div><div class="nm">${esc(p.name)}</div><div class="sd">${esc(p.side || "")}${p.partyNames && p.partyNames[0] !== p.name ? " · with " + esc(p.partyNames[0]) : ""}${p.phone ? " · " + esc(p.phone) : ""}</div></div>
-        <span class="tb">${where.has(p.key) ? "Table " + where.get(p.key) : ""}</span><button title="Remove" data-k="${esc(p.key)}">×</button></div>`).join("") || '<p class="sub" style="margin:10px 0">No guests yet.</p>';
+      const f = $("#filter").value.trim().toLowerCase(), only = $("#onlyFree").checked;
+      const list = people.filter((p) => (!f || p.name.toLowerCase().includes(f)) && (!only || !where.has(p.key)));
+      $("#glist").innerHTML = list.map((p) => `<div class="grow"><div><div class="nm">${esc(p.name)}</div><div class="sd">${esc(p.side || "")}${p.phone ? " · " + esc(p.phone) : ""}</div></div>
+        <input class="tin ${where.has(p.key) ? "" : "unset"}" type="number" min="0" inputmode="numeric" placeholder="Table" aria-label="Table for ${esc(p.name)}" data-k="${esc(p.key)}" value="${where.get(p.key) || ""}">
+        <button title="Remove" data-k="${esc(p.key)}">×</button></div>`).join("") || '<p class="sub" style="margin:10px 0">No guests here.</p>';
+      $("#glist").querySelectorAll("input.tin").forEach((inp) => inp.onchange = async () => {
+        const t = parseInt(inp.value, 10) || 0;
+        inp.disabled = true;
+        try {
+          await api("/api/seats", { method: "POST", body: JSON.stringify({ action: "assign", key: inp.dataset.k, table: t }) });
+          if (t) where.set(inp.dataset.k, t); else where.delete(inp.dataset.k);
+          inp.classList.toggle("unset", !t); inp.classList.add("saved"); setTimeout(() => inp.classList.remove("saved"), 1200);
+          clearTimeout(refresh.t); refresh.t = setTimeout(refresh, 1500);
+        } catch (e) { alert(e.message); }
+        inp.disabled = false;
+      });
       $("#glist").querySelectorAll("button[data-k]").forEach((b) => b.onclick = async () => {
         if (!confirm("Remove this guest's reservation?")) return;
         await api("/api/seats", { method: "POST", body: JSON.stringify({ action: "delete", key: b.dataset.k }) });
         refresh();
       });
     };
+    $("#onlyFree").onchange = render;
     $("#filter").oninput = render; render();
 
-    $("#planPanel").innerHTML = seating ? `<h3>Table plan</h3><p class="sub">Tap a name to move them to another table.</p>
+    $("#planPanel").innerHTML = seating ? `<h3>Table plan</h3><p class="sub">Tap a name to move them (type 0 to take them off the table).</p>
       <div class="plan">${Object.keys(seating.tables).sort((a, b) => a - b).map((t) => `<div class="tbl"><b>${t}</b><small>${seating.tables[t].length}/${seating.seatsPerTable}</small>
-      ${seating.tables[t].map((n) => `<div data-n="${esc(n)}">${esc(n)}</div>`).join("")}</div>`).join("")}</div>` : `<h3>Table plan</h3><p class="sub">The plan appears here once tables are assigned.</p>`;
+      ${seating.tables[t].map((n) => `<div data-n="${esc(n)}">${esc(n)}</div>`).join("")}</div>`).join("")}</div>` : `<h3>Table plan</h3><p class="sub">Your table plan builds up here as you give guests their tables.</p>`;
     $("#planPanel").querySelectorAll("[data-n]").forEach((el) => el.onclick = async () => {
       const entry = seating.index.find((x) => x.name === el.dataset.n);
-      const to = prompt(`Move ${entry.name} to table:`, entry.table);
-      if (!to || +to === entry.table) return;
-      await api("/api/seats", { method: "POST", body: JSON.stringify({ action: "move", key: entry.key, table: +to }) });
+      const to = prompt(`Move ${entry.name} to table (0 to remove from the plan):`, entry.table);
+      if (to === null || +to === entry.table) return;
+      await api("/api/seats", { method: "POST", body: JSON.stringify({ action: "assign", key: entry.key, table: +to || 0 }) });
       refresh();
     });
 

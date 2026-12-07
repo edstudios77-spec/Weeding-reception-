@@ -97,15 +97,15 @@ window.WEDDING = {
   },
 
   /* ---------------- Seat reservations & tables ----------------
-     Guests reserve a seat on the website (rsvp.html). When reservations close,
-     every guest is given a table automatically, parties stay together, and
-     guests can then search their name on the "Find your table" page.         */
+     Guests reserve a seat on the website (/reserve). The couple then gives each
+     guest a table on the admin page, and guests search their name on /table.  */
   seating: {
-    closes: "2027-04-24T23:59:00Z",   // reservations close; tables are assigned right after
+    closes: "2027-04-24T23:59:00Z",   // reservations close
     seatsPerTable: 10,
     tableCount: 20,                   // table cards to print (more are added automatically if needed)
     reservedTables: [1],              // never auto-filled (head table)
-    maxGuests: 4,                     // people a guest may register with them
+    maxGuests: 0,                     // guests can only reserve for themselves
+    autoAssign: false,                // the couple arranges every table themselves on the admin page
     sides: ["Bride's family & friends", "Groom's family & friends", "Friends of both"]
   },
   tableNames: {
@@ -113,6 +113,8 @@ window.WEDDING = {
   },
   /* Guests with a fixed table, e.g. the head table: { name: "Ama Mensah", table: 1 } */
   guests: [],
+
+  headcountNote: "We've got a tight headcount for this celebration, though we're so grateful for your love.",
 
   photos: {
     intro: "Help us capture our day. Every picture you share goes straight to our private album."

@@ -241,10 +241,11 @@
           ${icon("ticket", "ico-lg")}
           <h2 class="italic-title">A seat at our table</h2>
           <ol class="steps">
-            <li class="${isOpen() ? "" : "done"}"><div class="n">1</div><div><b>Reserve your seat</b><span>Add your name${S8.maxGuests ? " and anyone coming with you" : ""} before ${esc(fmtShort(closesAt))}.</span></div></li>
-            <li class="${isOpen() ? "" : "done"}"><div class="n">2</div><div><b>We set the tables</b><span>Everyone is seated automatically, families together.</span></div></li>
+            <li class="${isOpen() ? "" : "done"}"><div class="n">1</div><div><b>Reserve your seat</b><span>Add your name before ${esc(fmtShort(closesAt))}.</span></div></li>
+            <li class="${isOpen() ? "" : "done"}"><div class="n">2</div><div><b>We arrange the seating</b><span>${esc(W.couple.partner1)} &amp; ${esc(W.couple.partner2)} place every guest personally.</span></div></li>
             <li><div class="n">3</div><div><b>Find your table</b><span>Search your name here or scan the QR code at the venue.</span></div></li>
           </ol>
+          ${W.headcountNote ? `<p class="lede" style="font-size:16.5px;margin:0 auto 16px">${esc(W.headcountNote)}</p>` : ""}
           <div class="cta-row">
             ${isOpen() ? `<a class="btn" href="rsvp.html">Reserve your seat</a><a class="btn ghost" href="tables.html">Find your table</a>`
               : `<a class="btn" href="tables.html">Find your table</a>`}
@@ -346,25 +347,22 @@
       subHeader("Reserve your seat", "ticket", "story2", "Chapter III");
       if (!isOpen()) {
         content.innerHTML = `
-          <div class="notice-card reveal"><p class="lede" style="margin-top:0">Reservations closed on ${esc(fmtShort(closesAt))} and every guest now has a table.</p>
+          <div class="notice-card reveal"><p class="lede" style="margin-top:0">Reservations closed on ${esc(fmtShort(closesAt))}. Thank you for your love.</p>
           <a class="btn" href="tables.html">Find your table</a></div>${foot()}`;
         return;
       }
       const sides = S8.sides || [];
-      const max = S8.maxGuests ?? 4;
       content.innerHTML = `
         <section class="section reveal" style="padding-bottom:4px">
           <p class="lede" style="margin-top:0">Let us know you're coming and we'll save you a seat.</p>
-          <p class="faint" style="font-size:14px;margin-bottom:6px">Reservations close ${esc(fmtDate(closesAt))}. Tables are revealed right after.</p>
+          ${W.headcountNote ? `<p class="note-card">${esc(W.headcountNote)}</p>` : ""}
+          <p class="faint" style="font-size:14px;margin-bottom:6px">Reservations close ${esc(fmtDate(closesAt))}. Your table number will appear on the Find your table page once we've arranged the seating.</p>
         </section>
         <form class="form-card reveal" id="rsvpForm" novalidate>
           <div class="field"><label for="fname">Your full name</label><input id="fname" name="name" type="text" autocomplete="name" required maxlength="60" placeholder="e.g. Ama Serwaa Mensah"></div>
           ${sides.length ? `<div class="field"><label>You're here for</label><div class="pills">${sides.map((s, i) =>
             `<label><input type="radio" name="side" value="${esc(s)}" ${i === 0 ? "" : ""}><span>${esc(s)}</span></label>`).join("")}</div></div>` : ""}
           <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="So we can reach you"></div>
-          ${max ? `<div class="field" style="margin-bottom:0"><label>Coming with others?</label></div>
-          <div class="extra" id="extra"></div>
-          <button type="button" class="add-guest" id="addGuest">+ Add a guest</button>` : ""}
           <input class="hp" name="website" tabindex="-1" autocomplete="off">
           <button class="btn" style="width:100%">Reserve my seat</button>
           <p class="form-msg" id="msg"></p>
@@ -372,15 +370,6 @@
         <p class="center faint" style="font-size:13.5px;padding:0 30px 6px">Already reserved? <a href="tables.html" style="color:var(--olive)">Check your status</a></p>
         ${foot()}`;
 
-      const extra = $("#extra"), add = $("#addGuest");
-      const sync = () => { if (add) add.style.display = extra.children.length >= max ? "none" : ""; };
-      add && (add.onclick = () => {
-        const row = document.createElement("div");
-        row.className = "row";
-        row.innerHTML = `<div class="field"><label>Guest ${extra.children.length + 2}</label><input type="text" maxlength="60" placeholder="Full name"></div><button type="button" class="icon-btn" aria-label="Remove">×</button>`;
-        row.querySelector("button").onclick = () => { row.remove(); [...extra.children].forEach((r, i) => (r.querySelector("label").textContent = "Guest " + (i + 2))); sync(); };
-        extra.append(row); row.querySelector("input").focus(); sync();
-      });
       $("#fname").value = store.get("reservedName");
 
       $("#rsvpForm").addEventListener("submit", async (e) => {
@@ -392,8 +381,7 @@
         try {
           const res = await api("/api/seats", { method: "POST", body: JSON.stringify({
             action: "register", name, phone: f.phone.value, website: f.website.value,
-            side: (f.querySelector("input[name=side]:checked") || {}).value || "",
-            guests: [...extra?.querySelectorAll("input") || []].map((i) => i.value.trim()).filter(Boolean)
+            side: (f.querySelector("input[name=side]:checked") || {}).value || ""
           }) });
           store.set("reservedName", res.names[0] || name);
           const first = (res.names[0] || name).split(" ")[0];
@@ -401,8 +389,7 @@
             <section class="section" style="padding-top:6px">
               <svg class="check" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34"/><path d="M23 37l9 9 17-19"/></svg>
               <h2 class="italic-title">${res.updated ? "Updated" : "You're on the list"}, ${esc(first)}!</h2>
-              <div class="name-chips">${res.names.map((n) => `<span>${esc(n)}</span>`).join("")}</div>
-              <p class="lede" style="margin-top:0">${res.table ? `Your table is ready: <b style="color:var(--olive)">Table ${res.table}</b>.` : `Your table will be revealed on ${esc(fmtShort(new Date(new Date(res.closes).getTime() + 864e5)))}.`}</p>
+              <p class="lede" style="margin-top:0">${res.table ? `Your table is ready: <b style="color:var(--olive)">Table ${res.table}</b>.` : `We'll let you know your table closer to the day. Just search your name on the Find your table page.`}</p>
               <div class="btn-stack" style="margin-top:6px">
                 <button class="btn" type="button" id="cal">Add to calendar</button>
                 <a class="btn ghost" href="tables.html">${res.table ? "See my table" : "Check my status"}</a>
@@ -467,7 +454,7 @@
           } else if (res.status === "registered") {
             out.innerHTML = `<div class="notice-card"><svg class="check" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34"/><path d="M23 37l9 9 17-19"/></svg>
               <h2 class="italic-title" style="font-size:25px">You're on the list, ${esc(res.name.split(" ")[0])}!</h2>
-              <p class="lede" style="margin:4px auto 0">Tables are revealed on ${esc(fmtShort(new Date(new Date(res.closes).getTime() + 864e5)))}. Come back then and your seat will be waiting.</p></div>`;
+              <p class="lede" style="margin:4px auto 0">Your seat is saved. Your table number will appear here once the seating has been arranged, so check back closer to the day.</p></div>`;
           } else {
             out.innerHTML = `<div class="notice-card"><p class="lede" style="margin-top:0">We couldn't find “${esc(name)}”.</p>
               <p class="faint" style="font-size:14px">Try your full name as you reserved it${res.open ? ", or reserve your seat now" : ", or ask an usher. We'll take care of you"}.</p>

@@ -3,11 +3,11 @@
 //  GET  /api/seats?q=<name>          -> find a guest's table (or confirm they're registered)
 //  GET  /api/seats?table=<n>         -> who sits at a table
 //  POST /api/seats {action:"register", name, side, phone, guests[]}
-//  Admin (album cookie): GET ?admin=1 | ?admin=csv, POST {action:"generate"|"delete"|"move"}
+//  Admin (album cookie): GET ?admin=1 | ?admin=csv, POST {action:"assign"|"generate"|"delete"}
 import { json, isLoggedIn } from "./_lib.js";
 import {
   seatingSettings, isClosed, keyOf, cleanName, getPerson, savePerson, deletePerson,
-  loadPeople, loadSeating, saveSeating, currentSeating, generate, search, placeParty
+  loadPeople, loadSeating, saveSeating, currentSeating, generate, search, placeParty, setTable
 } from "./_seating.js";
 
 const noStore = { "cache-control": "no-store" };
@@ -87,11 +87,11 @@ export async function POST(request) {
     // Tables already assigned (by the couple, before the deadline)? Seat this party straight away.
     const seating = await loadSeating();
     let table = null;
-    if (seating) {
+    if (seating && cfg.autoAssign) {
       placeParty(seating, members, cfg);
       await saveSeating(seating);
-      table = seating.index.find((x) => x.key === party)?.table ?? null;
     }
+    if (seating) table = seating.index.find((x) => x.key === party)?.table ?? null;
     return json({ ok: true, updated: !!existing, names, closes: cfg.closes, table });
   }
 
@@ -102,21 +102,21 @@ export async function POST(request) {
     return json({ ok: true, tables: Object.keys(s.tables).length, guests: s.index.length });
   }
   if (body.action === "delete" && body.key) {
-    await deletePerson(String(body.key));
+    const key = String(body.key);
+    await deletePerson(key);
+    const s = await loadSeating();
+    if (s && s.index.some((x) => x.key === key)) await saveSeating(setTable(s, { key, name: s.index.find((x) => x.key === key).name }, 0, cfg));
     return json({ ok: true });
   }
-  if (body.action === "move" && body.key && body.table) {
-    const s = await loadSeating();
-    if (!s) return json({ error: "Generate the tables first" }, 400);
-    const entry = s.index.find((x) => x.key === body.key);
-    const to = parseInt(body.table, 10);
-    if (!entry || !(to > 0)) return json({ error: "Not found" }, 404);
-    s.tables[entry.table] = (s.tables[entry.table] || []).filter((n) => n !== entry.name);
-    if (!s.tables[entry.table].length) delete s.tables[entry.table];
-    (s.tables[to] = s.tables[to] || []).push(entry.name);
-    entry.table = to;
+  if ((body.action === "assign" || body.action === "move") && body.key) {
+    const key = String(body.key);
+    const table = Math.max(0, parseInt(body.table, 10) || 0);
+    let s = await loadSeating();
+    const person = (await getPerson(key)) || s?.index.find((x) => x.key === key);
+    if (!person) return json({ error: "Guest not found" }, 404);
+    s = setTable(s, { key, name: person.name }, table, cfg);
     await saveSeating(s);
-    return json({ ok: true });
+    return json({ ok: true, table });
   }
   return json({ error: "Unknown action" }, 400);
 }
