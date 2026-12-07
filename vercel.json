@@ -3,15 +3,15 @@
   "rewrites": [
     {
       "source": "/reserve",
-      "destination": "/rsvp.html"
+      "destination": "/rsvp"
     },
     {
       "source": "/ceremony",
-      "destination": "/program.html"
+      "destination": "/program"
     },
     {
       "source": "/table",
-      "destination": "/tables.html"
+      "destination": "/tables"
     }
   ],
   "functions": {
