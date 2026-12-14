@@ -674,6 +674,9 @@
   addEventListener("resize", onScroll);
   onScroll();
 
+  /* Site-wide smoke layer */
+  if (page !== "qr") { const sm = document.createElement("canvas"); sm.className = "smoke-canvas site-smoke"; sm.setAttribute("aria-hidden", "true"); document.body.prepend(sm); }
+
   /* Drifting smoke behind the dark directory */
   document.querySelectorAll("canvas.smoke-canvas").forEach((cv) => {
     const ctx = cv.getContext("2d");
