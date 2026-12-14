@@ -50,6 +50,7 @@
   const knot = () => `<div class="knot" aria-hidden="true">${ICONS.knot}</div>`;
 
   Object.assign(ICONS, {
+    ext: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16 16 8M10 8h6v6"/></svg>`,
     dots: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>`,
     close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
     heart: S(`<path d="M24 39S8.5 29.6 8.5 19.2A8 8 0 0 1 24 15.6a8 8 0 0 1 15.5 3.6C39.5 29.6 24 39 24 39z"/><path d="M17 19.5a3.6 3.6 0 0 1 3.4-2.8" opacity=".55"/>`),
@@ -57,6 +58,10 @@
       <path d="M13 13h3v3h-3zM32 13h3v3h-3zM13 32h3v3h-3z"/><path d="M28 28h4v4M36 28h3M28 36v3h4M35 33v6h4v-4"/>`),
     album: S(`<rect x="8" y="12" width="26" height="26" rx="1.5"/><path d="M14 8h26v26" opacity=".6"/><path d="M8 32l7.5-7.5 5.5 5.5 4.5-4.5L34 34"/><circle cx="26" cy="19.5" r="2.4"/>`),
     sheet: S(`<path d="M13 6.5h16l7 7V41.5H13z"/><path d="M29 6.5v7h7"/><path d="M18 22h13M18 27.5h13M18 33h9" opacity=".7"/>`),
+    dress: S(`<path d="M18.5 5.5 16.5 12l3.2 3.4L12 41.5h24l-7.7-26.1 3.2-3.4-2-6.5"/><path d="M18.5 5.5c1.6 2.9 3.4 4.2 5.5 4.2s3.9-1.3 5.5-4.2"/><path d="M19.8 15.4h8.4M16 33c5 1.6 11 1.6 16 0" opacity=".6"/>`),
+    bed: S(`<path d="M6 36V12M42 36V25H6"/><path d="M6 30h36"/><rect x="10" y="18" width="10" height="7" rx="3"/><path d="M22 25v-5a2 2 0 0 1 2-2h14a4 4 0 0 1 4 4v3" opacity=".8"/>`),
+    phone: S(`<path d="M14.5 8h5l2.5 7-3.5 2.5a19 19 0 0 0 10 10l2.5-3.5 7 2.5v5a3 3 0 0 1-3 3C21.6 34.5 11.5 24.4 11.5 11a3 3 0 0 1 3-3z"/>`),
+    people: S(`<circle cx="17" cy="15" r="5.5"/><circle cx="31" cy="15" r="5.5"/><path d="M7 38c0-7 4.5-11.5 10-11.5S27 31 27 38M21 38c0-7 4.5-11.5 10-11.5S41 31 41 38"/>`),
     ticket: S(`<path d="M7 15.5h34v5a3.5 3.5 0 0 0 0 7v5H7v-5a3.5 3.5 0 0 0 0-7z"/><path d="M30 16v16" stroke-dasharray="2 2.4" opacity=".7"/><path d="M14 21.5h10M14 26.5h7" opacity=".7"/>`)
   });
 
@@ -99,8 +104,13 @@
   const content = $("#content");
 
   /* ---------- menu (all pages) ---------- */
-  const MENU = [["index.html", "Home"], ["story.html", "Our Story"], ["program.html", "Ceremony"], ["reception.html", "Reception"],
-    ["rsvp.html", "Reserve Your Seat"], ["tables.html", "Find Your Table"], ["photos.html", "Share Photos"]];
+  const has = (a) => Array.isArray(a) && a.length > 0;
+  const MENU = [["index.html", "Home"], ["details.html", "Wedding Details"], ["story.html", "Our Story"], ["style-guide.html", "Style Guide"],
+    ["program.html", "Wedding Program"], ["reception.html", "Reception"],
+    ...(has(W.bridalParty) ? [["bridal-party.html", "Meet the Bridal Party"]] : []),
+    ...(has(W.menu) ? [["menu.html", "Reception Menu"]] : []),
+    ...(has(W.accommodation) ? [["accommodation.html", "Accommodation"]] : []),
+    ["rsvp.html", "Reserve Your Seat"], ["tables.html", "Find Your Table"], ["photos.html", "Photos"], ["invitation.html", "View Invitation"]];
   const here = location.pathname.split("/").pop() || "index.html";
   if (!document.body.dataset.nomenu) {
     const menu = document.createElement("div");
@@ -130,6 +140,10 @@
     shell.prepend(...head.childNodes);
   }
 
+  const backTop = () => `<p class="center" style="margin:4px 0 0"><a class="totop" href="#" onclick="scrollTo({top:0,behavior:'smooth'});return false">↑ Back to top</a></p>`;
+  const tel = (n) => String(n || "").replace(/[^\d+]/g, "");
+  const wa = (n) => { let d = String(n || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "233" + d.slice(1); return "https://wa.me/" + d; };
+  const swatches = () => `<div class="swatches">${(W.styleGuide?.colours || []).map((c) => `<div><i style="background:${esc(c.hex)}"></i><span>${esc(c.name)}</span></div>`).join("")}</div>`;
   const foot = () => `<div class="foot"><div class="caps">${esc(W.couple.partner1)} &amp; ${esc(W.couple.partner2)} · ${esc(W.dateShort)}</div></div>`;
 
   /* ---------- confetti (lilac, purple, blush, gold) ---------- */
@@ -206,6 +220,19 @@
           </div>
           <div class="scroll-cue enter" style="animation-delay:1.3s">Scroll to begin our story<i></i></div>
         </header>
+
+        <section class="smoke-dir" id="directory">
+          <canvas class="smoke-canvas" aria-hidden="true"></canvas>
+          <div class="sd-inner">
+            <div class="sd-crest reveal">${sprig()}</div>
+            <p class="sd-note reveal">Guests may access this page anytime by scanning the QR code on their invitation.</p>
+            <nav class="sd-list">${MENU.filter(([h]) => h !== "index.html").map(([h, l], i) =>
+              `<a class="reveal" style="transition-delay:${i * 40}ms" href="${h}"><span>${l}</span><i>${h === "invitation.html" ? ICONS.ext : "→"}</i></a>`).join("")}</nav>
+            <div class="sd-venues reveal">${[["The ceremony", c], ["The reception", r]].map(([k, v]) => v.venue ? `
+              <a href="${esc(dirUrl(v))}" target="_blank" rel="noopener"><span class="pin">${icon("pin", "")}</span>
+                <span class="vt"><b>${k}</b><em>${esc(v.venue)}${v.address ? ", " + esc(v.address) : ""}</em></span><u>Directions →</u></a>` : "").join("")}</div>
+          </div>
+        </section>
 
         <section class="section reveal">
           <div class="chapter-label">Chapter I</div>
@@ -335,6 +362,7 @@
             <p class="caps" style="font-size:11px;margin:10px 0 14px">Menu</p>
             ${r.menu.map((m) => `<div class="menu-item">${esc(m)}</div>`).join("")}
           </section>${knot()}` : ""}
+        ${has(W.menu) ? `<div class="section reveal" style="padding-bottom:10px"><a class="btn ghost" href="menu.html">${icon("dinner", "")}See the menu</a></div>` : ""}
         <div class="section btn-stack reveal" style="padding-bottom:18px">
           <a class="btn" href="tables.html">Find your table</a>
           <a class="btn ghost" href="photos.html">Share photos</a>
@@ -466,6 +494,101 @@
       if (new URLSearchParams(location.search).get("name")) { input.value = new URLSearchParams(location.search).get("name"); find(input.value); }
     },
 
+    details() {
+      const c = W.ceremony, r = W.reception, g = W.styleGuide || {};
+      subHeader("Wedding Details", "heart", "hero", "The essentials");
+      const venue2 = (k, v, ic) => `<div class="dcard reveal">${icon(ic, "ico-md")}<p class="caps">${k}</p>
+          <h3>${esc(v.venue || "To be announced")}</h3><p class="faint">${esc(v.address || "")}${v.time ? " · " + esc(v.time) : ""}</p>
+          ${dirUrl(v) ? `<a class="btn ghost" href="${esc(dirUrl(v))}" target="_blank" rel="noopener">${icon("pin", "")}Directions</a>` : ""}</div>`;
+      content.innerHTML = `
+        <section class="section reveal"><div class="time-rule">${esc(W.dateLong)}</div><p class="faint" style="font-size:15px">${esc(W.city)}</p></section>
+        <div class="dgrid">${venue2("The ceremony", c, "church")}${venue2("The reception", r, "glasses")}</div>
+        ${knot()}
+        ${W.headcountNote ? `<section class="section reveal"><p class="caps">Please note</p><p class="note-card">${esc(W.headcountNote)}</p>
+          <a class="btn" href="rsvp.html">Reserve your seat</a></section>${knot()}` : ""}
+        <section class="section reveal"><p class="caps">Dress code</p><p class="lede" style="margin:6px auto 10px">${esc(g.dressCode || "Elegant")}</p>
+          ${swatches()}<a class="link-arrow" href="style-guide.html">See the style guide</a></section>
+        ${has(W.contacts) ? `${knot()}<section class="section reveal"><p class="caps">Questions? Reach us</p><div class="contacts">${W.contacts.map((p) => `
+          <div class="contact"><div><b>${esc(p.name)}</b>${p.role ? `<span>${esc(p.role)}</span>` : ""}<small>${esc(p.phone)}</small></div>
+          <a href="tel:${esc(tel(p.phone))}" aria-label="Call ${esc(p.name)}">${icon("phone", "")}</a>
+          <a href="${esc(wa(p.phone))}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(p.name)}">WA</a></div>`).join("")}</div></section>` : ""}
+        ${W.couple.hashtag ? `${knot()}<section class="section reveal"><p class="caps">Wedding hashtag</p>
+          <button class="hashtag" type="button" id="tag">${esc(W.couple.hashtag)}</button><p class="faint" style="font-size:13px" id="tagMsg">Tap to copy · use it on every post</p></section>` : ""}
+        ${backTop()}${foot()}`;
+      const t = $("#tag");
+      t && (t.onclick = async () => { try { await navigator.clipboard.writeText(W.couple.hashtag); $("#tagMsg").textContent = "Copied. See you on the timeline!"; } catch (e) {} });
+    },
+
+    "style-guide"() {
+      const g = W.styleGuide || {};
+      subHeader("Style Guide", "dress", "story1", "What to wear");
+      content.innerHTML = `
+        <section class="section reveal"><p class="lede" style="margin-top:0">${esc(g.intro || "")}</p>
+          <p class="caps" style="margin-top:14px">Dress code</p><p class="pill">${esc(g.dressCode || "Elegant")}</p></section>
+        <section class="section reveal"><p class="caps" style="margin:8px 0 10px">Colours of the day</p>${swatches()}</section>
+        ${(g.sections || []).map((x) => `${knot()}<section class="section reveal style-sec">
+          <h2 class="italic-title">${esc(x.title)}</h2>${x.quote ? `<p class="lede" style="margin:4px auto 8px">“${esc(x.quote)}”</p>` : ""}
+          <p class="soft" style="font-size:15.5px;max-width:340px;margin:0 auto">${esc(x.text || "")}</p>
+          ${has(x.images) ? `<div class="insp">${x.images.map((u) => `<img loading="lazy" src="${esc(u)}" alt="">`).join("")}</div>` : ""}</section>`).join("")}
+        ${backTop()}${foot()}`;
+    },
+
+    "bridal-party"() {
+      subHeader("Meet the Bridal Party", "people", "story2", "Our people");
+      content.innerHTML = has(W.bridalParty) ? `<div class="party">${W.bridalParty.map((p, i) => `
+        <figure class="pcard reveal" style="--tilt:${i % 2 ? 1.2 : -1.2}deg">${p.photo ? `<img loading="lazy" src="${esc(p.photo)}" alt="${esc(p.name)}">` : `<div class="noimg">${esc((p.name || "?")[0])}</div>`}
+          <figcaption><b class="script">${esc(p.name)}</b><span class="caps">${esc(p.role || "")}</span>${p.note ? `<em>${esc(p.note)}</em>` : ""}</figcaption></figure>`).join("")}</div>${backTop()}${foot()}`
+        : `<div class="notice-card reveal"><p class="lede" style="margin:0">Our bridal party will be introduced here soon.</p></div>${foot()}`;
+    },
+
+    menu() {
+      subHeader("Reception Menu", "dinner", "story2", "Dinner & refreshments");
+      content.innerHTML = has(W.menu) ? W.menu.map((sec) => `<section class="section reveal menu-sec"><p class="caps gold">${esc(sec.title)}</p><i class="rule"></i>
+        ${(sec.items || []).map((it) => `<div class="mi"><span>${esc(typeof it === "string" ? it : it.name)}</span>${it.note ? `<em>${esc(it.note)}</em>` : ""}</div>`).join("")}</section>`).join("") + backTop() + foot()
+        : `<div class="notice-card reveal"><p class="lede" style="margin:0">The menu will be shared here closer to the day.</p></div>${foot()}`;
+    },
+
+    accommodation() {
+      subHeader("Accommodation", "bed", "hero", "Places to stay");
+      content.innerHTML = `<section class="section reveal"><p class="lede" style="margin-top:0">Options close to the venues. We recommend booking early enough to secure availability.</p></section>
+        ${has(W.accommodation) ? W.accommodation.map((h) => `<div class="stay reveal"><h3>${esc(h.name)}</h3>
+          ${h.phone ? `<p><span>Contact</span> <a href="tel:${esc(tel(h.phone))}">${esc(h.phone)}</a></p>` : ""}${h.price ? `<p><span>From</span> ${esc(h.price)}</p>` : ""}
+          ${h.note ? `<p class="star">★ ${esc(h.note)}</p>` : ""}${h.mapQuery ? `<a class="link-arrow" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.mapQuery)}">Map</a>` : ""}</div>`).join("")
+          : `<div class="notice-card reveal"><p class="faint" style="margin:0">Hotel suggestions will be added here soon.</p></div>`}
+        ${backTop()}${foot()}`;
+    },
+
+    invitation() {
+      const c = W.ceremony, r = W.reception;
+      subHeader(null, null, "hero");
+      content.innerHTML = `
+        <div class="invite reveal">
+          <div class="inv-in">
+            <div class="script mono">${esc(W.couple.monogram)}</div>${sprig()}
+            <p class="caps">Together with their families</p>
+            <h1 class="script inv-names">${esc(W.couple.fullName1)}<span>&amp;</span>${esc(W.couple.fullName2)}</h1>
+            <p class="inv-req">request the pleasure of your company<br>at the celebration of their marriage</p>
+            <p class="inv-date">${esc(W.dateLong)}</p>
+            <div class="inv-venues">
+              <div><p class="caps">Ceremony</p><b>${esc(c.venue || "")}</b><span>${esc(c.address || "")}${c.time ? " · " + esc(c.time) : ""}</span></div>
+              <div><p class="caps">Reception</p><b>${esc(r.venue || "")}</b><span>${esc(r.address || "")}${r.time ? " · " + esc(r.time) : ""}</span></div>
+            </div>
+            ${W.headcountNote ? `<p class="inv-note">${esc(W.headcountNote)}</p>` : ""}
+            <p class="caps inv-rsvp">Kindly reserve your seat by ${esc(fmtShort(closesAt))}</p>
+          </div>
+        </div>
+        <div class="section btn-stack reveal" style="padding:8px 0 14px">
+          <a class="btn" href="rsvp.html">Reserve your seat</a>
+          <button class="btn ghost" type="button" id="share">Share invitation</button>
+          <button class="btn ghost" type="button" id="cal">Add to calendar</button>
+        </div>${foot()}`;
+      $("#cal").onclick = downloadICS;
+      $("#share").onclick = async () => {
+        const url = location.origin + "/invitation";
+        try { if (navigator.share) await navigator.share({ title: document.title, text: `You're invited to ${W.couple.partner1} & ${W.couple.partner2}'s wedding`, url }); else { await navigator.clipboard.writeText(url); $("#share").textContent = "Link copied"; } } catch (e) {}
+      };
+    },
+
     photos() { subHeader("Share the love", "camera", "story2", "Chapter IV"); },
     gallery() { subHeader("Our photo book", "album", "hero", "Through your eyes"); },
     admin() { subHeader(null, null, "hero"); }
@@ -550,6 +673,32 @@
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("resize", onScroll);
   onScroll();
+
+  /* Drifting smoke behind the dark directory */
+  document.querySelectorAll("canvas.smoke-canvas").forEach((cv) => {
+    const ctx = cv.getContext("2d");
+    const puff = document.createElement("canvas"); puff.width = puff.height = 256;
+    const pc = puff.getContext("2d"), g = pc.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, "rgba(226,212,240,.55)"); g.addColorStop(.45, "rgba(200,176,226,.22)"); g.addColorStop(1, "rgba(200,176,226,0)");
+    pc.fillStyle = g; pc.fillRect(0, 0, 256, 256);
+    let W2 = 0, H2 = 0, run = false, raf = 0;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const size = () => { W2 = cv.clientWidth; H2 = cv.clientHeight; cv.width = W2 * dpr; cv.height = H2 * dpr; };
+    size(); addEventListener("resize", size);
+    const P = Array.from({ length: 26 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 140 + Math.random() * 220, vx: (Math.random() - .5) * .00025,
+      vy: -(.0002 + Math.random() * .0004), a: .25 + Math.random() * .45, rot: Math.random() * 6.3, vr: (Math.random() - .5) * .002, ph: i }));
+    const draw = (t) => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W2, H2); ctx.globalCompositeOperation = "lighter";
+      P.forEach((p) => {
+        if (!still) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; if (p.y < -.25) { p.y = 1.2; p.x = Math.random(); } if (p.x < -.3) p.x = 1.3; if (p.x > 1.3) p.x = -.3; }
+        ctx.save(); ctx.globalAlpha = p.a * (.75 + .25 * Math.sin(t / 2400 + p.ph)); ctx.translate(p.x * W2, p.y * H2); ctx.rotate(p.rot);
+        ctx.drawImage(puff, -p.r, -p.r * .7, p.r * 2, p.r * 1.4); ctx.restore();
+      });
+      if (run && !still) raf = requestAnimationFrame(draw);
+    };
+    new IntersectionObserver(([e]) => { run = e.isIntersecting; cancelAnimationFrame(raf); if (run) raf = requestAnimationFrame(draw); }).observe(cv);
+    draw(0);
+  });
 
   /* Admin-only pages: send to the admin login if not signed in */
   async function requireAdmin() {

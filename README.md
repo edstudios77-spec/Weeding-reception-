@@ -31,6 +31,18 @@ Add three photos of the couple to **`assets/images/`**:
 
 Portrait (tall) photos look best. Until they're added, a soft placeholder shows.
 
+## Pages added from the reference site
+
+| Page | Link | Filled from `assets/config.js` |
+|------|------|------|
+| Smoky directory | home page, under the hero | every page below, plus directions to both venues |
+| Wedding details | `/details` | dates, venues, `headcountNote`, `styleGuide.dressCode`, `contacts`, hashtag |
+| Style guide | `/style-guide` | `styleGuide` (colours, sections, optional `images`) |
+| Meet the bridal party | `/bridal-party` | `bridalParty` (hidden from menus until someone is added) |
+| Reception menu | `/menu` | `menu` (hidden until a section is added) |
+| Accommodation | `/accommodation` | `accommodation` (hidden until a place is added) |
+| View invitation | `/invitation` | names, date, venues; share and add-to-calendar buttons |
+
 ## 2. Seat reservations (built in)
 
 Guests open **Reserve your seat** (`/reserve`) and add their own name, side and phone (one person per reservation).
