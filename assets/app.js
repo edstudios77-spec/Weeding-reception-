@@ -153,7 +153,7 @@
     const ctx = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
     const resize = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; };
     resize();
-    const colors = ["#5d2e8c", "#c5a25a", "#f4c9d3", "#cdb4e6", "#e3c98f"];
+    const colors = ["#ffffff", "#f6f5f1", "#bdbdbd", "#7d7d7d", "#000000"];
     const parts = Array.from({ length: 140 }, () => ({
       x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .42,
       vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 4, r: Math.random() * 6 + 4,
@@ -220,6 +220,7 @@
           </div>
           <div class="scroll-cue enter" style="animation-delay:1.3s">Scroll to begin our story<i></i></div>
         </header>
+        <div class="marquee" aria-hidden="true"><div>${Array(2).fill(Array(4).fill(`<span>${esc(W.couple.partner1)}<i>&amp;</i>${esc(W.couple.partner2)}<i>·</i>${esc(W.dateShort.replace(/\s/g, ""))}<i>·</i>${esc(W.city)}<i>·</i></span>`).join("")).join("")}</div></div>
 
         <section class="smoke-dir" id="directory">
           <canvas class="smoke-canvas" aria-hidden="true"></canvas>
@@ -292,6 +293,7 @@
           </div>
         </section>
 
+        <div class="marquee" aria-hidden="true"><div>${Array(2).fill(Array(4).fill(`<span>${esc(W.couple.partner1)}<i>&amp;</i>${esc(W.couple.partner2)}<i>·</i>${esc(W.dateShort.replace(/\s/g, ""))}<i>·</i>${esc(W.city)}<i>·</i></span>`).join("")).join("")}</div></div>
         <div class="closing reveal">
           <div class="chapter-label">Epilogue</div>
           <div class="script mono" style="margin-top:8px">${esc(W.couple.monogram)}</div>
@@ -682,7 +684,7 @@
     const ctx = cv.getContext("2d");
     const puff = document.createElement("canvas"); puff.width = puff.height = 256;
     const pc = puff.getContext("2d"), g = pc.createRadialGradient(128, 128, 0, 128, 128, 128);
-    g.addColorStop(0, "rgba(226,212,240,.55)"); g.addColorStop(.45, "rgba(200,176,226,.22)"); g.addColorStop(1, "rgba(200,176,226,0)");
+    g.addColorStop(0, "rgba(240,240,236,.5)"); g.addColorStop(.45, "rgba(210,210,206,.2)"); g.addColorStop(1, "rgba(210,210,206,0)");
     pc.fillStyle = g; pc.fillRect(0, 0, 256, 256);
     let W2 = 0, H2 = 0, run = false, raf = 0;
     const dpr = Math.min(2, devicePixelRatio || 1);

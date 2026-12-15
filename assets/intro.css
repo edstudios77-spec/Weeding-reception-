@@ -2,7 +2,7 @@
 .intro { --serif: "Cormorant Garamond", Georgia, serif; --script: "Pinyon Script", cursive; }
 /* ===================== intro: the sealed envelope (artwork in assets/intro/) ===================== */
 .intro { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center; background: #efe7d9; }
-@media (min-width: 560px) { .intro { background: radial-gradient(120% 90% at 50% 30%, #4a2c62, #1d1127); } }
+@media (min-width: 560px) { .intro { background: radial-gradient(120% 90% at 50% 30%, #1c1c1c, #000); } }
 .intro .env { position: relative; width: min(100%, 470px); height: 100%; overflow: hidden; cursor: pointer; perspective: 1500px;
   background: #efe7d9; box-shadow: 0 0 90px rgba(0,0,0,.4); -webkit-tap-highlight-color: transparent; }
 .intro .stage { position: absolute; left: 50%; top: 50%; width: max(100%, calc(100svh * 470 / 850)); aspect-ratio: 470 / 850;
