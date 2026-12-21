@@ -159,7 +159,7 @@
     const ctx = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
     const resize = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; };
     resize();
-    const colors = ["#5d2e8c", "#c5a25a", "#f4c9d3", "#cdb4e6", "#e3c98f"];
+    const colors = ["#5c899d", "#c5a25a", "#cfe1e7", "#a9c6d1", "#e3c98f"];
     const parts = Array.from({ length: 140 }, () => ({
       x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .42,
       vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 4, r: Math.random() * 6 + 4,
@@ -709,7 +709,7 @@
     const ctx = cv.getContext("2d");
     const puff = document.createElement("canvas"); puff.width = puff.height = 256;
     const pc = puff.getContext("2d"), g = pc.createRadialGradient(128, 128, 0, 128, 128, 128);
-    g.addColorStop(0, "rgba(226,212,240,.55)"); g.addColorStop(.45, "rgba(200,176,226,.22)"); g.addColorStop(1, "rgba(200,176,226,0)");
+    g.addColorStop(0, "rgba(214,230,235,.55)"); g.addColorStop(.45, "rgba(170,200,212,.22)"); g.addColorStop(1, "rgba(170,200,212,0)");
     pc.fillStyle = g; pc.fillRect(0, 0, 256, 256);
     let W2 = 0, H2 = 0, run = false, raf = 0;
     const dpr = Math.min(2, devicePixelRatio || 1);
