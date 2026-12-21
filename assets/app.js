@@ -352,24 +352,26 @@
           : `<div class="cs-type"><span class="m">${esc(W.couple.monogram || "V & B")}</span><span class="d">${esc(W.dateShort)}</span><span class="t">The rest is history</span></div>`;
         return `<figure class="cs-card${sl.p ? "" : " type"}" data-i="${i}" data-ch="${sl.ci}">
           <div class="cs-in">${media}
-            <span class="cs-chip">${two(sl.ci + 1)} · ${esc(c.title)}</span>
+            <span class="cs-chip">Chapter ${two(sl.ci + 1)}</span>
             ${sl.call ? `<span class="cs-call"><i></i>Video call</span>` : ""}
             ${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}
           </div></figure>`;
       };
       content.innerHTML = `
-        <section class="section reveal" style="padding-bottom:6px"><p class="quote">“${esc(s.intro)}”</p></section>
-        <nav class="cs-tabs reveal" aria-label="Chapters">${chapters.map((c, i) => `<button type="button" data-ch="${i}">${two(i + 1)}</button>`).join("")}</nav>
-        <div class="cs-stage reveal">
-          <div class="cs-track" tabindex="0" aria-label="Our story, swipe through">${slides.map(slide).join("")}</div>
+        <section class="section reveal" style="padding-bottom:0"><p class="quote">“${esc(s.intro)}”</p></section>
+        <div class="cs-pin" style="--n:${slides.length}">
+          <div class="cs-sticky">
+            <nav class="cs-tabs" aria-label="Chapters">${chapters.map((c, i) => `<button type="button" data-ch="${i}">${two(i + 1)}</button>`).join("")}</nav>
+            <div class="cs-stage"><div class="cs-track" aria-label="Our story">${slides.map(slide).join("")}</div></div>
+            <div class="cs-ctrl">
+              <button type="button" class="cs-arrow" data-d="-1" aria-label="Previous">‹</button>
+              <div class="cs-meta"><span class="cs-count"><b>01</b> / ${two(slides.length)}</span><span class="cs-bar"><i></i></span></div>
+              <button type="button" class="cs-arrow" data-d="1" aria-label="Next">›</button>
+            </div>
+            <section class="cs-text" aria-live="polite"></section>
+            <p class="cs-hint">Scroll to read our story</p>
+          </div>
         </div>
-        <div class="cs-ctrl">
-          <button type="button" class="cs-arrow" data-d="-1" aria-label="Previous">‹</button>
-          <div class="cs-meta"><span class="cs-count"><b>01</b> / ${two(slides.length)}</span><span class="cs-bar"><i></i></span></div>
-          <button type="button" class="cs-arrow" data-d="1" aria-label="Next">›</button>
-        </div>
-        <p class="cs-hint">Swipe to read our story</p>
-        <section class="cs-text" aria-live="polite"></section>
         <section class="chapter reveal">
           <p class="full-names" style="margin-top:6px">${esc(W.couple.fullName1)}<br>&amp;<br>${esc(W.couple.fullName2)}</p>
           <div class="caps" style="margin-top:10px">${esc(W.dateLong)}</div>
@@ -377,55 +379,68 @@
         <div class="section btn-stack reveal" style="padding:14px 0 22px"><a class="btn" href="${isOpen() ? "rsvp.html" : "tables.html"}">${isOpen() ? "Reserve your seat" : "Find your table"}</a></div>
         ${foot()}`;
 
-      const track = $(".cs-track"), cards = [...track.children], text = $(".cs-text");
+      // The section pins to the screen; scrolling the page moves the carousel sideways.
+      const pin = $(".cs-pin"), track = $(".cs-track"), cards = [...track.children], text = $(".cs-text");
       const tabs = [...document.querySelectorAll(".cs-tabs button")];
-      const count = $(".cs-count b"), bar = $(".cs-bar i");
+      const count = $(".cs-count b"), bar = $(".cs-bar i"), N = cards.length;
       let active = -1, shownCh = -1, raf = 0;
       const showChapter = (ci) => {
         if (ci === shownCh) return; shownCh = ci;
         const c = chapters[ci];
         text.classList.remove("in"); void text.offsetWidth;
-        text.innerHTML = `<div class="lv-num">${two(ci + 1)}</div>${c.when ? `<div class="when">${esc(c.when)}</div>` : ""}
-          <h2 class="italic-title">${esc(c.title)}</h2>${sprig()}
+        text.innerHTML = `${c.when ? `<div class="when">${esc(c.when)}</div>` : ""}
+          <h2 class="italic-title">${esc(c.title)}</h2>
           ${(c.text || "").split(/\n\n+/).filter(Boolean).map((p) => `<p class="body">${esc(p)}</p>`).join("")}`;
         text.classList.add("in");
         tabs.forEach((t, i) => t.classList.toggle("on", i === ci));
       };
+      const range = () => Math.max(1, pin.offsetHeight - innerHeight);
+      const pinTop = () => pin.getBoundingClientRect().top + scrollY;
+      // each photo rests for a moment, then glides to the next
+      const ease = (f) => { const t = Math.min(1, Math.max(0, (f - 0.22) / 0.56)); return t * t * (3 - 2 * t); };
       const layout = () => {
         raf = 0;
-        const mid = track.scrollLeft + track.clientWidth / 2;
-        let best = 0, bd = 1e9;
+        const prog = Math.min(1, Math.max(0, (scrollY - pinTop()) / range()));
+        const raw = prog * (N - 1), base = Math.min(N - 2, Math.floor(raw));
+        const x = N < 2 ? 0 : base + ease(raw - base);
+        const w = cards[0].offsetWidth, gap = 6;
+        track.style.transform = `translate3d(${(-x * (w + gap)).toFixed(1)}px,0,0)`;
         cards.forEach((el, i) => {
-          const w = el.offsetWidth, cx = el.offsetLeft + w / 2;
-          const d = Math.max(-3, Math.min(3, (cx - mid) / (w + 6)));
-          const a = Math.abs(d);
-          if (a < bd) { bd = a; best = i; }
-          const t = el.firstElementChild, k = Math.min(a, 1);
+          const d = i - x, a = Math.abs(d), k = Math.min(a, 1), t = el.firstElementChild;
           t.style.transformOrigin = d < 0 ? "100% 50%" : "0% 50%";
           t.style.transform = `perspective(800px) translateX(${(-Math.sign(d) * Math.max(0, a - 1) * 40).toFixed(1)}px) rotateY(${(-Math.sign(d) * (k * 46 + Math.max(0, a - 1) * 10)).toFixed(2)}deg) scale(${(1 - k * 0.06).toFixed(3)})`;
           el.style.zIndex = String(10 - Math.round(a * 2));
           t.style.setProperty("--dim", (k * 0.35).toFixed(3));
+          el.style.visibility = a > 3.2 ? "hidden" : "";
         });
+        const best = Math.round(x);
         if (best !== active) {
           active = best;
           cards.forEach((el, i) => el.classList.toggle("on", i === best));
           count.textContent = two(best + 1);
-          bar.style.transform = `scaleX(${(best + 1) / cards.length})`;
+          bar.style.transform = `scaleX(${(best + 1) / N})`;
           showChapter(+cards[best].dataset.ch);
         }
+        document.body.classList.toggle("cs-moved", prog > 0.01);
       };
-      const go = (i) => { const el = cards[Math.max(0, Math.min(cards.length - 1, i))]; track.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - track.clientWidth / 2, behavior: "smooth" }); };
-      track.addEventListener("scroll", () => { raf || (raf = requestAnimationFrame(layout)); document.body.classList.add("cs-moved"); }, { passive: true });
-      addEventListener("resize", () => { raf || (raf = requestAnimationFrame(layout)); });
+      const tick = () => { raf || (raf = requestAnimationFrame(layout)); };
+      const go = (i) => {
+        i = Math.max(0, Math.min(N - 1, i));
+        scrollTo({ top: pinTop() + (N < 2 ? 0 : (i / (N - 1)) * range()) + 1, behavior: "smooth" });
+      };
+      addEventListener("scroll", tick, { passive: true });
+      addEventListener("resize", tick);
       document.querySelectorAll(".cs-arrow").forEach((b) => (b.onclick = () => go(active + +b.dataset.d)));
       tabs.forEach((t) => (t.onclick = () => go(cards.findIndex((c) => +c.dataset.ch === +t.dataset.ch))));
       cards.forEach((c, i) => c.addEventListener("click", () => i !== active && go(i)));
-      track.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1); } });
-      // mouse drag on desktop
-      let dragX = null, startL = 0;
-      track.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; dragX = e.clientX; startL = track.scrollLeft; track.classList.add("drag"); });
-      addEventListener("pointermove", (e) => { if (dragX !== null) track.scrollLeft = startL - (e.clientX - dragX); });
-      addEventListener("pointerup", () => { if (dragX === null) return; dragX = null; track.classList.remove("drag"); go(active); });
+      // a sideways swipe on the photos also works: it scrolls the page for you
+      let sx = null, sy = null;
+      track.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      track.addEventListener("touchend", (e) => {
+        if (sx === null) return;
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) go(active + (dx < 0 ? 1 : -1));
+      }, { passive: true });
       layout();
     },
 
