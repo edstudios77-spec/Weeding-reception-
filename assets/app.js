@@ -337,41 +337,96 @@
       const s = W.story;
       const chapters = s.chapters.filter((c) => (c.text && c.text.trim()) || (c.photos && c.photos.length));
       subHeader(s.title || "Our Story", "heart", "story1", "Our story");
-      const paras = (t) => (t || "").split(/\n\n+/).filter(Boolean).map((p) => `<p class="body">${esc(p)}</p>`).join("");
-      const pic = (p, cls = "") => `<img src="${esc(p.src)}" alt="${esc(p.caption || "Victor and Bernice")}" loading="lazy" decoding="async" style="object-position:${esc(p.pos || "50% 40%")}">`;
-      const pol = (p, i, cls = "") => `<figure class="pol ${i % 2 ? "r" : "l"} ${cls}">${pic(p)}${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>`;
-      const phone = (p) => `<figure class="phone"><div class="scr">${pic(p)}<span class="bar"><i></i>Video call</span></div><figcaption>${esc(p.caption)}</figcaption></figure>`;
-      const photos = (c) => {
-        const ph = c.photos || [];
-        if (!ph.length) return "";
-        if (c.layout === "phone") return `<div class="phones">${ph.map(phone).join("")}</div><p class="swipe">Swipe ‹ ›</p>`;
-        if (c.layout === "dates") {
-          const groups = {}; const out = []; let k = 0;
-          ph.forEach((p) => { if (p.group) { (groups[p.group] = groups[p.group] || []).push(p); if (groups[p.group].length === 1) out.push(groups[p.group]); } else out.push(p); });
-          return `<div class="dates">${out.map((o) => Array.isArray(o)
-            ? `<div class="pair">${o.map((p, j) => pol({ ...p, caption: "" }, j)).join("")}<p class="pair-cap">${esc(o.find((p) => p.caption)?.caption || "")}</p></div>`
-            : pol(o, k++, /ice-cream|birthday/.test(o.src) ? "land" : "")).join("")}</div>`;
-        }
-        return ph.map((p, i) => pol(p, i)).join("");
+      const two = (n) => (n < 10 ? "0" : "") + n;
+      // one slide per photo; a chapter without photos gets a typographic slide
+      const slides = [];
+      chapters.forEach((c, ci) => {
+        const ph = c.photos && c.photos.length ? c.photos : [null];
+        ph.forEach((p) => slides.push({ ci, p, call: c.layout === "phone" }));
+      });
+      const slide = (sl, i) => {
+        const c = chapters[sl.ci];
+        const cap = sl.p && sl.p.caption ? sl.p.caption : (sl.p ? "" : "");
+        const media = sl.p
+          ? `<img src="${esc(sl.p.src)}" alt="${esc(cap || c.title)}" ${i < 3 ? "" : 'loading="lazy"'} decoding="async" draggable="false" style="object-position:${esc(sl.p.pos || "50% 40%")}">`
+          : `<div class="cs-type"><span class="m">${esc(W.couple.monogram || "V & B")}</span><span class="d">${esc(W.dateShort)}</span><span class="t">The rest is history</span></div>`;
+        return `<figure class="cs-card${sl.p ? "" : " type"}" data-i="${i}" data-ch="${sl.ci}">
+          <div class="cs-in">${media}
+            <span class="cs-chip">${two(sl.ci + 1)} · ${esc(c.title)}</span>
+            ${sl.call ? `<span class="cs-call"><i></i>Video call</span>` : ""}
+            ${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}
+          </div></figure>`;
       };
-      const chapter = (c, i) => `
-        <section class="lv-ch reveal">
-          <div class="lv-num">${i + 1 < 10 ? "0" + (i + 1) : i + 1}</div>
-          ${c.when ? `<div class="when">${esc(c.when)}</div>` : ""}
-          <h2 class="italic-title">${esc(c.title)}</h2>
-          ${sprig()}
-          ${paras(c.text)}
-          ${photos(c)}
-        </section>`;
       content.innerHTML = `
-        <section class="section reveal"><p class="quote">“${esc(s.intro)}”</p></section>
-        <div class="lv">${chapters.map((c, i) => chapter(c, i)).join(`<div class="lv-thread" aria-hidden="true">${ICONS.knot}</div>`)}</div>
+        <section class="section reveal" style="padding-bottom:6px"><p class="quote">“${esc(s.intro)}”</p></section>
+        <nav class="cs-tabs reveal" aria-label="Chapters">${chapters.map((c, i) => `<button type="button" data-ch="${i}">${two(i + 1)}</button>`).join("")}</nav>
+        <div class="cs-stage reveal">
+          <div class="cs-track" tabindex="0" aria-label="Our story, swipe through">${slides.map(slide).join("")}</div>
+        </div>
+        <div class="cs-ctrl">
+          <button type="button" class="cs-arrow" data-d="-1" aria-label="Previous">‹</button>
+          <div class="cs-meta"><span class="cs-count"><b>01</b> / ${two(slides.length)}</span><span class="cs-bar"><i></i></span></div>
+          <button type="button" class="cs-arrow" data-d="1" aria-label="Next">›</button>
+        </div>
+        <p class="cs-hint">Swipe to read our story</p>
+        <section class="cs-text" aria-live="polite"></section>
         <section class="chapter reveal">
           <p class="full-names" style="margin-top:6px">${esc(W.couple.fullName1)}<br>&amp;<br>${esc(W.couple.fullName2)}</p>
           <div class="caps" style="margin-top:10px">${esc(W.dateLong)}</div>
         </section>
         <div class="section btn-stack reveal" style="padding:14px 0 22px"><a class="btn" href="${isOpen() ? "rsvp.html" : "tables.html"}">${isOpen() ? "Reserve your seat" : "Find your table"}</a></div>
         ${foot()}`;
+
+      const track = $(".cs-track"), cards = [...track.children], text = $(".cs-text");
+      const tabs = [...document.querySelectorAll(".cs-tabs button")];
+      const count = $(".cs-count b"), bar = $(".cs-bar i");
+      let active = -1, shownCh = -1, raf = 0;
+      const showChapter = (ci) => {
+        if (ci === shownCh) return; shownCh = ci;
+        const c = chapters[ci];
+        text.classList.remove("in"); void text.offsetWidth;
+        text.innerHTML = `<div class="lv-num">${two(ci + 1)}</div>${c.when ? `<div class="when">${esc(c.when)}</div>` : ""}
+          <h2 class="italic-title">${esc(c.title)}</h2>${sprig()}
+          ${(c.text || "").split(/\n\n+/).filter(Boolean).map((p) => `<p class="body">${esc(p)}</p>`).join("")}`;
+        text.classList.add("in");
+        tabs.forEach((t, i) => t.classList.toggle("on", i === ci));
+      };
+      const layout = () => {
+        raf = 0;
+        const mid = track.scrollLeft + track.clientWidth / 2;
+        let best = 0, bd = 1e9;
+        cards.forEach((el, i) => {
+          const w = el.offsetWidth, cx = el.offsetLeft + w / 2;
+          const d = Math.max(-3, Math.min(3, (cx - mid) / (w + 6)));
+          const a = Math.abs(d);
+          if (a < bd) { bd = a; best = i; }
+          const t = el.firstElementChild, k = Math.min(a, 1);
+          t.style.transformOrigin = d < 0 ? "100% 50%" : "0% 50%";
+          t.style.transform = `perspective(800px) translateX(${(-Math.sign(d) * Math.max(0, a - 1) * 40).toFixed(1)}px) rotateY(${(-Math.sign(d) * (k * 46 + Math.max(0, a - 1) * 10)).toFixed(2)}deg) scale(${(1 - k * 0.06).toFixed(3)})`;
+          el.style.zIndex = String(10 - Math.round(a * 2));
+          t.style.setProperty("--dim", (k * 0.35).toFixed(3));
+        });
+        if (best !== active) {
+          active = best;
+          cards.forEach((el, i) => el.classList.toggle("on", i === best));
+          count.textContent = two(best + 1);
+          bar.style.transform = `scaleX(${(best + 1) / cards.length})`;
+          showChapter(+cards[best].dataset.ch);
+        }
+      };
+      const go = (i) => { const el = cards[Math.max(0, Math.min(cards.length - 1, i))]; track.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - track.clientWidth / 2, behavior: "smooth" }); };
+      track.addEventListener("scroll", () => { raf || (raf = requestAnimationFrame(layout)); document.body.classList.add("cs-moved"); }, { passive: true });
+      addEventListener("resize", () => { raf || (raf = requestAnimationFrame(layout)); });
+      document.querySelectorAll(".cs-arrow").forEach((b) => (b.onclick = () => go(active + +b.dataset.d)));
+      tabs.forEach((t) => (t.onclick = () => go(cards.findIndex((c) => +c.dataset.ch === +t.dataset.ch))));
+      cards.forEach((c, i) => c.addEventListener("click", () => i !== active && go(i)));
+      track.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1); } });
+      // mouse drag on desktop
+      let dragX = null, startL = 0;
+      track.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; dragX = e.clientX; startL = track.scrollLeft; track.classList.add("drag"); });
+      addEventListener("pointermove", (e) => { if (dragX !== null) track.scrollLeft = startL - (e.clientX - dragX); });
+      addEventListener("pointerup", () => { if (dragX === null) return; dragX = null; track.classList.remove("drag"); go(active); });
+      layout();
     },
 
     program() {
