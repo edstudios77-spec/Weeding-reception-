@@ -235,28 +235,23 @@
           </div>
         </section>
 
-        <section class="smoke-dir" id="directory">
-          <canvas class="smoke-canvas" aria-hidden="true"></canvas>
-          <div class="sd-inner">
-            <div class="sd-crest reveal">${sprig()}</div>
-            <p class="sd-note reveal">Guests may access this page anytime by scanning the QR code on their invitation.</p>
-            <nav class="sd-list">${MENU.filter(([h]) => h !== "index.html").map(([h, l], i) =>
-              `<a class="reveal" style="transition-delay:${i * 40}ms" href="${h}"><span>${l}</span><i>${h === "invitation.html" ? ICONS.ext : "→"}</i></a>`).join("")}</nav>
-            <div class="sd-venues reveal">${[["The ceremony", c], ["The reception", r]].map(([k, v]) => v.venue ? `
-              <a href="${esc(dirUrl(v))}" target="_blank" rel="noopener"><span class="pin">${icon("pin", "")}</span>
-                <span class="vt"><b>${k}</b><em>${esc(v.venue)}${v.address ? ", " + esc(v.address) : ""}</em></span><u>Directions →</u></a>` : "").join("")}</div>
-          </div>
+        <section class="section welcome reveal">
+          <div class="chapter-label">Welcome</div>
+          <h2 class="italic-title">You're invited</h2>
+          ${sprig()}
+          <p class="lede">We're getting married, and it would mean the world to us to have you there.</p>
+          <p class="body">Thank you for loving us, praying for us and cheering us on. On ${esc(W.dateLong)} we begin our forever — come and celebrate it with us.</p>
+          <p class="sig script">${esc(W.couple.partner1)} &amp; ${esc(W.couple.partner2)}</p>
         </section>
+        ${knot()}
 
-        <section class="section reveal">
+        <section class="section reveal" style="padding-bottom:4px">
           <div class="chapter-label">Chapter I</div>
           <h2 class="italic-title">How it all began</h2>
           <p class="lede">“${esc(W.story.intro)}”</p>
-          <a class="link-arrow" href="story.html">Read our story</a>
         </section>
-
-        <div style="height:22px"></div>
-        ${photo("story1", "story tear-tb", `<span class="tear-top"></span>`, "data-parallax")}
+        ${stripHTML()}
+        <div class="section reveal" style="padding-top:6px"><a class="link-arrow" href="story.html">Read our story</a></div>
 
         <section class="section reveal" style="padding-top:18px">
           <div class="chapter-label">Chapter II</div>
@@ -328,8 +323,19 @@
           ${sprig()}
           <p class="lede" style="margin-top:10px">We can't wait to celebrate with you.</p>
           <div class="caps">${esc(W.dateShort)} · ${esc(W.city)}</div>
-        </div>`;
+        </div>
+        <section class="smoke-dir" id="directory">
+          <canvas class="smoke-canvas" aria-hidden="true"></canvas>
+          <div class="sd-inner">
+            <div class="sd-crest reveal">${sprig()}</div>
+            <p class="sd-note reveal">Everything you need, in one place. Scan the QR code on your invitation to come back anytime.</p>
+            <nav class="sd-list">${MENU.filter(([h]) => h !== "index.html").map(([h, l], i) =>
+              `<a class="reveal" style="transition-delay:${i * 40}ms" href="${h}"><span>${l}</span><i>${h === "invitation.html" ? ICONS.ext : "→"}</i></a>`).join("")}</nav>
+          </div>
+        </section>
+        ${foot()}`;
       startCountdown();
+      initStrip();
       const ec = $("#evCal"); ec && (ec.onclick = downloadICS);
     },
 
@@ -734,15 +740,60 @@
   }
 
   /* ---------- countdown ---------- */
+
+  /* ---------- curved photo strip (home "How it all began") ---------- */
+  const stripPhotos = () => (W.story.chapters || []).flatMap((c) => (c.photos || []).map((p) => ({ ...p, title: c.title })));
+  function stripHTML() {
+    const ph = stripPhotos();
+    if (ph.length < 3) return photo("story1", "story tear-tb", `<span class="tear-top"></span>`, "data-parallax");
+    return `<div class="strip" aria-label="Moments from our story"><div class="strip-track">${ph.map((p) =>
+      `<a class="strip-card" href="story.html" aria-label="${esc(p.caption || p.title)}"><img src="${esc(p.src)}" alt="" loading="lazy" decoding="async" style="object-position:${esc(p.pos || "50% 40%")}"></a>`).join("")}</div></div>`;
+  }
+  function initStrip() {
+    const wrap = $(".strip"); if (!wrap) return;
+    const track = $(".strip-track", wrap), cards = [...track.children];
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    const run = () => {
+      raf = 0;
+      const r = wrap.getBoundingClientRect(), vw = wrap.clientWidth;
+      const max = Math.max(0, track.scrollWidth - vw);
+      // as the strip travels up the screen, the photos glide sideways
+      const p = reduce ? 0.5 : Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height)));
+      const x = -p * max;
+      track.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+      cards.forEach((c) => {
+        const cx = c.offsetLeft + c.offsetWidth / 2 + x, d = (cx - vw / 2) / (vw / 2); // -1 … 1 across the screen
+        const a = Math.max(-1.4, Math.min(1.4, d));
+        // concave curve: edges turn in and grow, the centre sits back
+        c.style.transform = `perspective(700px) rotateY(${(-a * 42).toFixed(1)}deg) translateZ(${(Math.abs(a) * 40).toFixed(1)}px) scale(${(0.84 + Math.abs(a) * 0.12).toFixed(3)})`;
+      });
+    };
+    const tick = () => { raf || (raf = requestAnimationFrame(run)); };
+    addEventListener("scroll", tick, { passive: true }); addEventListener("resize", tick);
+    run();
+  }
+
   function startCountdown() {
     const target = new Date(W.dateTime).getTime();
     const el = $("#countdown");
     if (!el || isNaN(target)) return;
+    const sub = $(".cd-s"), title = $(".cd-t");
+    // the wedding day in Accra (GMT, no daylight saving)
+    const dayKey = (t) => new Date(t).toISOString().slice(0, 10);
     const tick = () => {
-      const d = Math.max(0, target - Date.now());
+      const now = Date.now(), d = Math.max(0, target - now);
+      if (d === 0) {
+        const today = dayKey(now) === dayKey(target);
+        title && (title.textContent = today ? "Today's the day" : "Just married");
+        sub && (sub.textContent = today ? "We can't wait to see you" : `${W.couple.partner1} & ${W.couple.partner2} · ${W.dateShort}`);
+        el.innerHTML = ""; el.classList.add("done"); clearInterval(timer); return;
+      }
       const v = { d: Math.floor(d / 864e5), h: Math.floor(d / 36e5) % 24, m: Math.floor(d / 6e4) % 60, s: Math.floor(d / 1e3) % 60 };
-      el.querySelectorAll("b").forEach((b) => (b.textContent = String(v[b.dataset.k]).padStart(b.dataset.k === "d" ? 1 : 2, "0")));
-      if (d === 0) { el.innerHTML = `<div style="grid-column:1/-1" class="italic-title">Just married</div>`; clearInterval(timer); }
+      el.querySelectorAll("b").forEach((b) => {
+        const t = String(v[b.dataset.k]).padStart(b.dataset.k === "d" ? 1 : 2, "0");
+        if (b.textContent !== t) { b.textContent = t; b.classList.remove("tick"); void b.offsetWidth; b.classList.add("tick"); }
+      });
     };
     const timer = setInterval(tick, 1000);
     tick();
@@ -750,6 +801,20 @@
 
 
   if (pages[page]) pages[page]();
+
+  /* ---------- top bar: monogram + menu, solid once you scroll ---------- */
+  if (!document.body.dataset.nomenu) {
+    const bar = document.createElement("header");
+    bar.className = "topnav"; bar.setAttribute("aria-label", "Site");
+    const back = $(".shell > .topbtn.left, .topbtn.left"), menuBtn = $(".topbtn.right");
+    const mono = `<a class="tn-mono" href="index.html" aria-label="Home">${esc(W.couple.monogram)}</a>`;
+    bar.innerHTML = `<div class="tn-l"></div>${mono}<div class="tn-r"></div>`;
+    back && $(".tn-l", bar).append(back);
+    if (menuBtn) { menuBtn.innerHTML = `<span class="hb" aria-hidden="true"><i></i><i></i></span><span class="tn-lbl">Menu</span>`; $(".tn-r", bar).append(menuBtn); }
+    shell.prepend(bar);
+    const solid = () => bar.classList.toggle("solid", scrollY > (page === "home" ? innerHeight * 0.55 : 60));
+    addEventListener("scroll", solid, { passive: true }); solid();
+  }
 
   /* Mark photos that haven't been added yet */
   document.querySelectorAll(".photo[data-src]").forEach((el) => {
