@@ -29,11 +29,45 @@ window.WEDDING = {
   /* ---------------- Our story ----------------
      Chapters with empty text are hidden. Fill them in and they appear.   */
   story: {
-    intro: "Every love story is beautiful, but ours is our favourite.",
+    intro: "Some love stories are planned. Ours was definitely not planned.",
+    title: "Our Love Story",
+    /* Each chapter: text paragraphs + photos. layout: "polaroid" (default), "pair", "phone" (video-call screens) */
     chapters: [
-      { title: "How we met",      when: "", text: "" },
-      { title: "Falling in love", when: "", text: "" },
-      { title: "The proposal",    when: "", text: "" }
+      { title: "Not planned at all", when: "Chapter one",
+        text: "Victor saw Bernice once — just once — and suddenly he couldn't focus again. But let's be honest, Bernice also saw Victor and pretended she didn't see him. Her smile was disturbing his peace, and his confidence was disturbing hers too.",
+        photos: [ { src: "assets/images/couple-2.jpg", pos: "56% 30%", caption: "Officially meeting for the first time" } ] },
+
+      { title: "The look", when: "Chapter two",
+        text: "When he finally got the chance to talk to her, Bernice first gave him that look — the \u201cwhat do you want?\u201d look. Victor nearly ran away. But he stayed, he explained himself, he made her laugh small small. And then... Bernice said yes. And that yes changed everything.",
+        photos: [ { src: "assets/images/couple-1.jpg", pos: "50% 35%", caption: "After our official first date" } ] },
+
+      { title: "Just 5 more minutes", when: "Chapter three",
+        text: "One conversation turned into many. Many conversations turned into laughter, long calls, and \u201cjust 5 more minutes\u201d that turned into hours. Victor would call just to hear her voice, and Bernice would pretend she was busy — but she was also waiting for his call.",
+        layout: "phone",
+        photos: [
+          { src: "assets/story/late-night.jpg", caption: "The late night video calls — work in far away places" },
+          { src: "assets/story/missing.jpg",    caption: "Missing him after a long time apart — his work, my school" },
+          { src: "assets/story/good-luck.jpg",  caption: "A call to wish him good luck on his appointment" }
+        ] },
+
+      { title: "From hello to love", when: "Chapter four",
+        text: "What started as a simple hello became friendship. What started as friendship became love. Victor became the person Bernice told everything to, and Bernice became Victor's peace — the same peace they both disturbed at the beginning.",
+        layout: "dates",
+        photos: [
+          { src: "assets/story/fufu-victor.jpg",  pos: "50% 30%", caption: "After a fufu date", group: "fufu" },
+          { src: "assets/story/fufu-bernice.jpg", pos: "50% 30%", caption: "", group: "fufu" },
+          { src: "assets/story/shopping.jpg",     pos: "50% 40%", caption: "Burgers before a shopping date" },
+          { src: "assets/story/birthday.jpg",     pos: "50% 40%", caption: "His birthday date — after a long day and my exam too" },
+          { src: "assets/story/ice-cream.jpg",    pos: "50% 50%", caption: "After an ice cream date (this one was a video, so — our hands)" }
+        ] },
+
+      { title: "Again and again", when: "Chapter five",
+        text: "They have laughed together, teased each other, and stood by each other through good days and difficult days. Through every small fight and every big smile, they chose each other again and again.",
+        photos: [ { src: "assets/images/hero.jpg", pos: "50% 30%", caption: "Still choosing each other" } ] },
+
+      { title: "A forever promise", when: "1 May 2027",
+        text: "And now, what started as two people disturbing each other's peace has now become a forever promise.\n\nThe rest is history — a funny, beautiful history we are still writing, together.",
+        photos: [] }
     ]
   },
 

@@ -335,25 +335,40 @@
 
     story() {
       const s = W.story;
-      const chapters = s.chapters.filter((c) => c.text && c.text.trim());
-      subHeader("Our Story", "heart", "story1", "Chapter I");
-      const chapter = (c) => `<section class="chapter reveal">${c.when ? `<div class="when">${esc(c.when)}</div>` : ""}<h2 class="italic-title">${esc(c.title)}</h2>${sprig()}${c.text.split(/\n\n+/).map((p) => `<p class="body">${esc(p)}</p>`).join("")}</section>`;
-      const half = Math.ceil(chapters.length / 2);
+      const chapters = s.chapters.filter((c) => (c.text && c.text.trim()) || (c.photos && c.photos.length));
+      subHeader(s.title || "Our Story", "heart", "story1", "Our story");
+      const paras = (t) => (t || "").split(/\n\n+/).filter(Boolean).map((p) => `<p class="body">${esc(p)}</p>`).join("");
+      const pic = (p, cls = "") => `<img src="${esc(p.src)}" alt="${esc(p.caption || "Victor and Bernice")}" loading="lazy" decoding="async" style="object-position:${esc(p.pos || "50% 40%")}">`;
+      const pol = (p, i, cls = "") => `<figure class="pol ${i % 2 ? "r" : "l"} ${cls}">${pic(p)}${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>`;
+      const phone = (p) => `<figure class="phone"><div class="scr">${pic(p)}<span class="bar"><i></i>Video call</span></div><figcaption>${esc(p.caption)}</figcaption></figure>`;
+      const photos = (c) => {
+        const ph = c.photos || [];
+        if (!ph.length) return "";
+        if (c.layout === "phone") return `<div class="phones">${ph.map(phone).join("")}</div><p class="swipe">Swipe ‹ ›</p>`;
+        if (c.layout === "dates") {
+          const groups = {}; const out = []; let k = 0;
+          ph.forEach((p) => { if (p.group) { (groups[p.group] = groups[p.group] || []).push(p); if (groups[p.group].length === 1) out.push(groups[p.group]); } else out.push(p); });
+          return `<div class="dates">${out.map((o) => Array.isArray(o)
+            ? `<div class="pair">${o.map((p, j) => pol({ ...p, caption: "" }, j)).join("")}<p class="pair-cap">${esc(o.find((p) => p.caption)?.caption || "")}</p></div>`
+            : pol(o, k++, /ice-cream|birthday/.test(o.src) ? "land" : "")).join("")}</div>`;
+        }
+        return ph.map((p, i) => pol(p, i)).join("");
+      };
+      const chapter = (c, i) => `
+        <section class="lv-ch reveal">
+          <div class="lv-num">${i + 1 < 10 ? "0" + (i + 1) : i + 1}</div>
+          ${c.when ? `<div class="when">${esc(c.when)}</div>` : ""}
+          <h2 class="italic-title">${esc(c.title)}</h2>
+          ${sprig()}
+          ${paras(c.text)}
+          ${photos(c)}
+        </section>`;
       content.innerHTML = `
         <section class="section reveal"><p class="quote">“${esc(s.intro)}”</p></section>
-        ${knot()}
-        ${chapters.slice(0, half).map(chapter).join(knot())}
-        ${chapters.length ? `<div style="height:20px"></div>` : ""}
-        <div class="duo reveal">${photo("hero", "")}${photo("story2", "")}</div>
-        <div style="height:24px"></div>
-        ${chapters.slice(half).map(chapter).join(knot())}
-        ${chapters.length > half ? knot() : ""}
+        <div class="lv">${chapters.map((c, i) => chapter(c, i)).join(`<div class="lv-thread" aria-hidden="true">${ICONS.knot}</div>`)}</div>
         <section class="chapter reveal">
-          <div class="when">${esc(W.dateLong)}</div>
-          <h2 class="italic-title">Forever begins</h2>
-          ${sprig()}
-          <p class="body">And now we can't wait to celebrate the start of our forever with the people we love most.</p>
-          <p class="full-names" style="margin-top:18px">${esc(W.couple.fullName1)}<br>&amp;<br>${esc(W.couple.fullName2)}</p>
+          <p class="full-names" style="margin-top:6px">${esc(W.couple.fullName1)}<br>&amp;<br>${esc(W.couple.fullName2)}</p>
+          <div class="caps" style="margin-top:10px">${esc(W.dateLong)}</div>
         </section>
         <div class="section btn-stack reveal" style="padding:14px 0 22px"><a class="btn" href="${isOpen() ? "rsvp.html" : "tables.html"}">${isOpen() ? "Reserve your seat" : "Find your table"}</a></div>
         ${foot()}`;
