@@ -139,7 +139,13 @@ window.WEDDING = {
   /* ---------------- Meet the bridal party ----------------
      { name: "Ama Mensah", role: "Maid of honour", note: "The bride's sister", photo: "assets/party/ama.jpg" }
      The page appears in the menu once someone is added.                                  */
-  bridalParty: [],
+  bridalParty: [
+    { name: "Beauty",     role: "Chief bridesmaid", note: "The bride's partner in crime and colleague", photo: "assets/party/beauty.jpg" },
+    { name: "Stellina",   role: "Bridesmaid",       note: "The bride's favourite girl", photo: "" },
+    { name: "Christabel", role: "Bridesmaid",       note: "The bride's favourite girl", photo: "" },
+    { name: "Victoria",   role: "Bridesmaid",       note: "The bride's favourite girl", photo: "assets/party/victoria.jpg" },
+    { name: "Stephanie",  role: "Bridesmaid",       note: "The bride's favourite girl", photo: "assets/party/stephanie.jpg" }
+  ],
 
   /* ---------------- Reception menu ----------------
      { title: "Starters", items: [{ name: "Spring rolls", note: "" }] }

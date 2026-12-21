@@ -140,6 +140,12 @@
     shell.prepend(...head.childNodes);
   }
 
+  /* Bridal party cards: arched frames, the first (chief) one featured */
+  const partyCards = (list) => `<div class="maids">${list.map((p, i) => `
+      <figure class="maid reveal ${i === 0 ? "chief" : ""}" style="transition-delay:${(i % 2) * 90}ms">
+        <div class="arch">${p.photo ? `<img loading="lazy" src="${esc(p.photo)}" alt="${esc(p.name)}">` : `<div class="noimg"><span class="script">${esc((p.name || "?")[0])}</span></div>`}</div>
+        <figcaption>${i === 0 ? `<span class="badge">${esc(p.role)}</span>` : `<span class="caps">${esc(p.role || "")}</span>`}
+          <b class="script">${esc(p.name)}</b>${p.note ? `<em>${esc(p.note)}</em>` : ""}</figcaption></figure>`).join("")}</div>`;
   const backTop = () => `<p class="center" style="margin:4px 0 0"><a class="totop" href="#" onclick="scrollTo({top:0,behavior:'smooth'});return false">↑ Back to top</a></p>`;
   const tel = (n) => String(n || "").replace(/[^\d+]/g, "");
   const wa = (n) => { let d = String(n || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "233" + d.slice(1); return "https://wa.me/" + d; };
@@ -263,8 +269,17 @@
         <div class="reveal">${timeline(W.day, true)}</div>
         ${knot()}
 
-        <section class="section reveal" id="seat-chapter">
+        ${has(W.bridalParty) ? `<section class="section reveal" id="maids-chapter">
           <div class="chapter-label">Chapter III</div>
+          ${icon("people", "ico-lg")}
+          <h2 class="italic-title">Her girls</h2>
+          <p class="lede" style="margin-bottom:6px">Every love story has its loyal supporters. Meet the women walking beside ${esc(W.couple.partner2)} on her big day.</p>
+        </section>
+        ${partyCards(W.bridalParty)}
+        ${knot()}` : ""}
+
+        <section class="section reveal" id="seat-chapter">
+          <div class="chapter-label">Chapter ${has(W.bridalParty) ? "IV" : "III"}</div>
           ${icon("ticket", "ico-lg")}
           <h2 class="italic-title">A seat at our table</h2>
           <ol class="steps">
@@ -284,7 +299,7 @@
 
         <section class="mist tear-b">
           <div class="reveal">
-            <div class="chapter-label">Chapter IV</div>
+            <div class="chapter-label">Chapter ${has(W.bridalParty) ? "V" : "IV"}</div>
             ${icon("camera", "ico-md")}
             <h2 class="italic-title">Through your eyes</h2>
             <p>${esc(W.photos.intro)}</p>
@@ -535,9 +550,8 @@
 
     "bridal-party"() {
       subHeader("Meet the Bridal Party", "people", "story2", "Our people");
-      content.innerHTML = has(W.bridalParty) ? `<div class="party">${W.bridalParty.map((p, i) => `
-        <figure class="pcard reveal" style="--tilt:${i % 2 ? 1.2 : -1.2}deg">${p.photo ? `<img loading="lazy" src="${esc(p.photo)}" alt="${esc(p.name)}">` : `<div class="noimg">${esc((p.name || "?")[0])}</div>`}
-          <figcaption><b class="script">${esc(p.name)}</b><span class="caps">${esc(p.role || "")}</span>${p.note ? `<em>${esc(p.note)}</em>` : ""}</figcaption></figure>`).join("")}</div>${backTop()}${foot()}`
+      content.innerHTML = has(W.bridalParty) ? `<section class="section reveal"><p class="lede" style="margin-top:0">Every love story has its loyal supporters. Meet the women walking beside ${esc(W.couple.partner2)} on her big day.</p></section>
+        ${partyCards(W.bridalParty)}${backTop()}${foot()}`
         : `<div class="notice-card reveal"><p class="lede" style="margin:0">Our bridal party will be introduced here soon.</p></div>${foot()}`;
     },
 
