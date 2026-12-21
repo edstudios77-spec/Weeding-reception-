@@ -806,3 +806,55 @@ body.site-in .shell { animation: siteIn .75s cubic-bezier(.2,.8,.2,1) both; }
 .maid.chief b { font-size: 46px; }
 .maid em { font: italic 15px/1.4 var(--serif); color: var(--soft); }
 @media (min-width: 760px) { .maids { grid-template-columns: repeat(4, 1fr); } .maid.chief { grid-column: 1 / -1; padding: 0 30%; } }
+
+/* ===================== gate opening (assets/gate/) ===================== */
+.gate-intro { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center; align-items: center; overflow: hidden; background: #f3f1f6; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (min-width: 560px) { .gate-intro { background: radial-gradient(120% 90% at 50% 30%, #fbf9fc, #e6deee); } }
+.gi-stage { position: relative; width: max(min(100vw, 470px), calc(100svh * 470 / 850)); max-width: 100vw; aspect-ratio: 470 / 850; perspective: 1400px;
+  opacity: 0; transition: opacity .3s; }
+@media (max-width: 559px) { .gi-stage { width: max(100vw, calc(100svh * 470 / 850)); max-width: none; } }
+.gate-intro.ready .gi-stage { opacity: 1; }
+.gi-back { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gi-niche { position: absolute; left: 27.2%; right: 27.2%; top: 26%; bottom: 20%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--olive-deep); }
+.gi-niche .k, .ahero .k { font: 600 clamp(8px, 2.1vw, 10px) var(--serif); letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+.gi-niche .n, .ahero .n { font: clamp(40px, 11.5vw, 56px)/1.02 var(--script); color: var(--olive-deep); margin: 12px 0; text-shadow: 0 1px 0 #fff; }
+.gi-niche .n span, .ahero .n span { display: block; font-size: .55em; color: var(--gold); }
+.gi-niche .d, .ahero .d { font: 600 clamp(10px, 2.6vw, 12px) var(--serif); letter-spacing: .3em; color: var(--soft); }
+.gi-doors { position: absolute; inset: 0; transform-style: preserve-3d; }
+.gi-door { position: absolute; top: 0; height: 100%; width: 50.43%; filter: drop-shadow(0 10px 18px rgba(59,33,82,.18)); }
+.gi-door.l { left: 0; transform-origin: 0 50%; }
+.gi-door.r { right: 0; transform-origin: 100% 50%; }
+.gi-bow { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 55.3%; animation: bowIn .7s .15s cubic-bezier(.2,1.2,.3,1) both; }
+@keyframes bowIn { from { opacity: 0; transform: scale(1.25); } }
+.gi-tap { position: absolute; left: 50%; bottom: 6.5%; transform: translateX(-50%); border: 0; background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  padding: 10px 22px; border-radius: 999px; box-shadow: 0 0 0 1px rgba(197,162,90,.55), 0 6px 18px rgba(59,33,82,.15); cursor: pointer;
+  font: 600 11px var(--serif); letter-spacing: .34em; text-transform: uppercase; color: var(--olive-deep); animation: tapPulse 1.8s 1s ease-in-out infinite; }
+.gi-tap::before { content: ""; position: absolute; inset: -6px; border-radius: 999px; border: 1px solid rgba(197,162,90,.7); animation: tapRing 1.8s 1s ease-out infinite; opacity: 0; }
+@keyframes tapPulse { 50% { transform: translateX(-50%) scale(1.05); } }
+@keyframes tapRing { 0% { opacity: .9; transform: scale(.95); } 100% { opacity: 0; transform: scale(1.35); } }
+/* opening (fast: ~1s) */
+.gate-intro.open { cursor: default; }
+.gate-intro.open .gi-tap { animation: none; opacity: 0; transition: opacity .15s; }
+.gate-intro.open .gi-bow { animation: bowOff .38s cubic-bezier(.5,0,.6,1) forwards; }
+@keyframes bowOff { 30% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(.7) translateY(18%); opacity: 0; } }
+.gate-intro.open .gi-door.l { animation: doorL .7s .18s cubic-bezier(.55,0,.25,1) forwards; }
+.gate-intro.open .gi-door.r { animation: doorR .7s .18s cubic-bezier(.55,0,.25,1) forwards; }
+@keyframes doorL { to { transform: rotateY(-108deg); opacity: .0; } }
+@keyframes doorR { to { transform: rotateY(108deg); opacity: .0; } }
+.gate-intro.open .gi-back, .gate-intro.open .gi-niche { animation: stageIn .8s .15s cubic-bezier(.3,.7,.2,1) both; }
+@keyframes stageIn { from { transform: scale(1.06); } }
+.gate-intro.open { animation: giOut .3s .85s ease forwards; }
+@keyframes giOut { to { opacity: 0; visibility: hidden; } }
+
+/* ===================== home hero: the plaster arch ===================== */
+.ahero { position: relative; width: 100%; aspect-ratio: 470 / 850; max-height: none; background: #f3f1f6 url("gate/stage.webp") center / cover no-repeat; overflow: hidden; }
+.ahero .niche { position: absolute; left: 27.2%; right: 27.2%; top: 26%; bottom: 20%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ahero .enter { opacity: 0; transform: translateY(12px); animation: rise .9s cubic-bezier(.2,.7,.2,1) forwards; }
+body.intro-on .ahero .enter { animation-play-state: paused; }
+.hero-info { padding-top: 22px !important; }
+.hero-info .full { font: 500 11px/1.8 var(--serif); letter-spacing: .2em; text-transform: uppercase; color: var(--soft); }
+.hero-info .facts { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; align-items: center; font-family: var(--serif); font-size: 17px; color: var(--ink); margin: 10px 0 4px; }
+.hero-info .facts .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--gold); }
+.hero-info .chips { margin: 14px auto 16px; }
+@keyframes doorL { 0% { transform: none; } 75% { opacity: 1; } 100% { transform: rotateY(-108deg); opacity: 0; } }
+@keyframes doorR { 0% { transform: none; } 75% { opacity: 1; } 100% { transform: rotateY(108deg); opacity: 0; } }

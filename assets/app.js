@@ -210,22 +210,25 @@
     home() {
       const c = W.ceremony, r = W.reception;
       content.innerHTML = `
-        <header class="hero2">
-          <div class="ph-img" style='--img:url("${esc(abs(img("hero").src))}");background-position:${esc(img("hero").pos)}'></div>
-          <div class="eyebrow enter" style="animation-delay:.25s">The wedding of</div>
-          <h1 class="script names enter" style="animation-delay:.4s">${names()}</h1>
-          <div class="full enter" style="animation-delay:.55s">${esc(W.couple.fullName1)}<br>&amp; ${esc(W.couple.fullName2)}</div>
-          <div class="facts enter" style="animation-delay:.7s"><span>${esc(W.dateLong)}</span><i class="dot"></i><span>${esc(W.city)}</span></div>
-          <div class="chips enter" id="countdown" style="animation-delay:.85s">
+        <header class="ahero">
+          <div class="niche">
+            <div class="k enter" style="animation-delay:.2s">We're getting married</div>
+            <h1 class="n enter" style="animation-delay:.35s">${esc(W.couple.partner1)}<span>&amp;</span>${esc(W.couple.partner2)}</h1>
+            <div class="d enter" style="animation-delay:.5s">${esc(W.dateShort)}</div>
+          </div>
+        </header>
+        <section class="section hero-info reveal">
+          <div class="full">${esc(W.couple.fullName1)}<br>&amp; ${esc(W.couple.fullName2)}</div>
+          <div class="facts"><span>${esc(W.dateLong)}</span><i class="dot"></i><span>${esc(W.city)}</span></div>
+          <div class="chips" id="countdown">
             <div><b data-k="d">0</b><span>Days</span></div><div><b data-k="h">0</b><span>Hours</span></div>
             <div><b data-k="m">0</b><span>Mins</span></div><div><b data-k="s">0</b><span>Secs</span></div>
           </div>
-          <div class="cta-row enter" style="animation-delay:1s">
+          <div class="cta-row">
             ${isOpen() ? `<a class="btn" href="rsvp.html">Reserve your seat</a>` : `<a class="btn" href="tables.html">Find your table</a>`}
             <a class="btn ghost" href="story.html">Our story</a>
           </div>
-          <div class="scroll-cue enter" style="animation-delay:1.3s">Scroll to begin our story<i></i></div>
-        </header>
+        </section>
 
         <section class="smoke-dir" id="directory">
           <canvas class="smoke-canvas" aria-hidden="true"></canvas>
