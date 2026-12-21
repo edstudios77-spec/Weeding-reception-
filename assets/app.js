@@ -220,9 +220,14 @@
         <section class="section hero-info reveal">
           <div class="full">${esc(W.couple.fullName1)}<br>&amp; ${esc(W.couple.fullName2)}</div>
           <div class="facts"><span>${esc(W.dateLong)}</span><i class="dot"></i><span>${esc(W.city)}</span></div>
-          <div class="chips" id="countdown">
-            <div><b data-k="d">0</b><span>Days</span></div><div><b data-k="h">0</b><span>Hours</span></div>
-            <div><b data-k="m">0</b><span>Mins</span></div><div><b data-k="s">0</b><span>Secs</span></div>
+          <div class="cd-wrap">
+            <img class="col" src="assets/gate/column.webp" alt="" aria-hidden="true">
+            <div class="cd-mid"><h3 class="script cd-t">Countdown</h3><p class="cd-s">The big day is getting closer</p>
+              <div class="chips" id="countdown">
+                <div><b data-k="d">0</b><span>Days</span></div><div><b data-k="h">0</b><span>Hours</span></div>
+                <div><b data-k="m">0</b><span>Mins</span></div><div><b data-k="s">0</b><span>Secs</span></div>
+              </div></div>
+            <img class="col r" src="assets/gate/column.webp" alt="" aria-hidden="true">
           </div>
           <div class="cta-row">
             ${isOpen() ? `<a class="btn" href="rsvp.html">Reserve your seat</a>` : `<a class="btn" href="tables.html">Find your table</a>`}
@@ -258,13 +263,20 @@
           <h2 class="italic-title">The day we say “I do”</h2>
           <p class="soft" style="font-size:15px;margin:2px 0 14px">${esc(W.dateLong)}</p>
         </section>
-        <div class="duo-cards reveal">
-          <div class="mini">${icon("church", "")}<h3>Ceremony</h3><div class="t">${esc(c.time || "Time to follow")}</div>
-            <div class="v">${esc(c.venue || "Venue to be announced")}</div><div class="a">${esc(c.address || "Details coming soon")}</div>
-            <a class="btn" href="program.html">Program</a>${dirUrl(c) ? `<a class="dir" href="${esc(dirUrl(c))}" target="_blank" rel="noopener">${icon("pin", "")}Directions</a>` : ""}</div>
-          <div class="mini">${icon("glasses", "")}<h3>Reception</h3><div class="t">${esc(r.time || "Time to follow")}</div>
-            <div class="v">${esc(r.venue)}</div><div class="a">${esc(r.address)}</div>
-            <a class="btn" href="reception.html">Details</a>${dirUrl(r) ? `<a class="dir" href="${esc(dirUrl(r))}" target="_blank" rel="noopener">${icon("pin", "")}Directions</a>` : ""}</div>
+        <div class="evframe reveal">
+          <div class="ev-in">
+            <div class="caps ev-k">Join us to celebrate</div>
+            <h3 class="script ev-t">Event Details</h3>
+            <p class="ev-date">${esc(W.dateLong)}</p>
+            ${[["The ceremony", c, "church", "program.html", "Order of service"], ["The reception", r, "glasses", "reception.html", "Program & menu"]].map(([k, v, ic, href, more]) => `
+            <div class="ev-block">
+              ${icon(ic, "ico-md")}
+              <p class="caps">${k}${v.time ? " · " + esc(v.time) : ""}</p>
+              <b>${esc(v.venue || "To be announced")}</b><span>${esc(v.address || "")}</span>
+              <div class="ev-btns">${dirUrl(v) ? `<a class="pillbtn" href="${esc(dirUrl(v))}" target="_blank" rel="noopener">${icon("pin", "")}Open in Google Maps</a>` : ""}<a class="pillbtn ghost" href="${href}">${more}</a></div>
+            </div>`).join(`<div class="ev-sep">${sprig()}</div>`)}
+            <button class="pillbtn" type="button" id="evCal">${icon("ticket", "")}Add to calendar</button>
+          </div>
         </div>
         <div class="day-head reveal">
           <div class="row">${sprig("flip")}<span class="caps">The day at a glance</span>${sprig()}</div>
@@ -318,6 +330,7 @@
           <div class="caps">${esc(W.dateShort)} · ${esc(W.city)}</div>
         </div>`;
       startCountdown();
+      const ec = $("#evCal"); ec && (ec.onclick = downloadICS);
     },
 
     story() {

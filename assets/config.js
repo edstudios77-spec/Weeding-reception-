@@ -141,8 +141,8 @@ window.WEDDING = {
      The page appears in the menu once someone is added.                                  */
   bridalParty: [
     { name: "Beauty",     role: "Chief bridesmaid", note: "The bride's partner in crime and colleague", photo: "assets/party/beauty.jpg" },
-    { name: "Stellina",   role: "Bridesmaid",       note: "The bride's favourite girl", photo: "" },
-    { name: "Christabel", role: "Bridesmaid",       note: "The bride's favourite girl", photo: "" },
+    { name: "Stellina",   role: "Bridesmaid",       note: "The bride's favourite girl", photo: "assets/party/stellina.jpg" },
+    { name: "Christabel", role: "Bridesmaid",       note: "The bride's favourite girl", photo: "assets/party/christabel.jpg" },
     { name: "Victoria",   role: "Bridesmaid",       note: "The bride's favourite girl", photo: "assets/party/victoria.jpg" },
     { name: "Stephanie",  role: "Bridesmaid",       note: "The bride's favourite girl", photo: "assets/party/stephanie.jpg" }
   ],
